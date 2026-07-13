@@ -36,7 +36,7 @@ Some related APIs return empty lists so personal vault flows can continue. That 
 | Passkey login | Full account-level WebAuthn/FIDO2 login and optional vault unlock (PRF). See [Passkey Login](/guide/security/passkey-login). |
 | Login requests | Approve/deny passwordless and cross-device flows; see [Login Requests](/guide/core/login-requests). Not full Bitwarden organization admin auth. |
 | Notifications | Durable Object notification center; clients should still treat `/api/sync` as the final consistency source. |
-| API key login | Personal API key `client_credentials` login; secrets stored as hashes server-side. API key authenticates the client but does not replace the master password for vault unlock. |
+| API key login | Personal API key `client_credentials` login with Bitwarden-compatible separate view and rotate endpoints. API keys are excluded from backups and do not replace the master password for vault unlock. |
 | Extended cipher types | Bank account, driver's license, passport, SSH key, FIDO2 fields in ciphers; EncString validation applies. |
 | Cipher TOTP | Bitwarden-aligned TOTP storage and `steam://` URIs in login URIs. |
 | Website icons | Always enabled; proxies upstream sources with privacy limits. See [Website Icons](/guide/core/website-icons). No `WEBSITE_ICONS_ENABLED` env toggle. |

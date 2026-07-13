@@ -36,7 +36,7 @@ NodeWarden 运行在 Cloudflare Workers 上，受平台限制影响：
 | Passkey 登录 | 账户级 WebAuthn/FIDO2 登录与可选保险库解锁（PRF）。见 [Passkey 登录](/zh/guide/security/passkey-login)。 |
 | 登录请求 | 批准/拒绝免密与跨设备流程；见 [登录请求](/zh/guide/core/login-requests)。 |
 | 通知 | 提供 Durable Object 通知中心，但不同客户端仍应以 `/api/sync` 为最终一致来源。 |
-| API Key 登录 | 支持个人 API Key 的 `client_credentials`；服务端以哈希存储密钥；不能替代主密码解锁密码库。 |
+| API Key 登录 | 支持个人 API Key 的 `client_credentials`，查看和轮换端点与 Bitwarden 分离；API Key 不进入备份，也不能替代主密码解锁密码库。 |
 | 扩展条目类型 | 银行账户、驾驶证、护照、SSH、FIDO2 等；须满足 EncString 校验。 |
 | 条目 TOTP | 贴近 Bitwarden 的 TOTP 与 `steam://` URI。 |
 | 网站图标 | **默认始终开启**；代理上游并限制隐私。见 [网站图标](/zh/guide/core/website-icons)。已移除 `WEBSITE_ICONS_ENABLED`。 |

@@ -57,7 +57,7 @@ NodeWarden 自带 Web Vault 只发送新格式。服务端继续保留旧格式�
 
 access token 里包含 `sstamp`。每次验证 token 时，服务端会和用户当前 `securityStamp` 比较。
 
-如果用户改密码、轮换 API Key、恢复 2FA 等高风险操作更新了 `securityStamp`，旧 access token 会失效。
+用户改密码、恢复 2FA 等操作更新 `securityStamp` 后，旧 access token 会失效。与 Bitwarden 一致，个人 API Key 轮换只替换 API Key，不轮换 `securityStamp`，也不撤销无关登录会话。
 
 ## 密码提示
 

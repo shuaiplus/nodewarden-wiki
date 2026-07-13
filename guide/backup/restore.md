@@ -65,6 +65,8 @@ If data already exists and replace-existing is not selected, restore returns a c
 
 ## Shadow table restore
 
+Runtime authentication tables are outside the shadow-table set. Restore neither imports nor replaces devices, refresh sessions, authentication requests, remembered two-factor devices, challenges, or one-time token state. If an older archive contains those fields, the allowlisted parser ignores them.
+
 Restore does not directly delete official tables and insert backup rows. The flow is:
 
 1. Delete old shadow tables.

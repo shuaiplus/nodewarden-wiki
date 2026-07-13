@@ -24,7 +24,9 @@ https://your-nodewarden.example.com
 
 ## API Key 登录
 
-`client_credentials` 模式；服务端以**哈希**存储 API Key。轮换会更新 `securityStamp` 并清除 refresh token。API Key 只认证客户端，不解锁保险库。
+`client_credentials` 模式。与 Bitwarden 一致，“查看”接口只验证用户并返回现有 Key，绝不会修改；只有专用“轮换”接口才生成替代 Key，并且轮换不会注销无关的 access/refresh 会话。API Key 明确不进入实例备份。API Key 只认证客户端，不解锁保险库。
+
+旧版 NodeWarden 创建的 Key 使用单向 Hash 保存，仍可继续认证，但无法还原显示。这类账号需要由用户明确轮换一次，之后才进入与 Bitwarden 一致的可查看存储格式。
 
 ## 两步登录
 

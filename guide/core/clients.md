@@ -53,7 +53,9 @@ Client credentials mode uses:
 - `client_secret = API Key`
 - `scope = api`
 
-The API key can be created or rotated in the Web Vault account security area. The server stores API key material as a **hash**. Rotating updates `securityStamp` and clears the user's refresh tokens so old sessions are invalidated.
+The API key can be viewed or rotated in the Web Vault account security area. Matching Bitwarden, the view endpoint only verifies the user and returns the existing key; it never changes the key. Only the dedicated rotate endpoint generates a replacement, and rotation does not sign out unrelated access or refresh sessions. API keys are explicitly excluded from instance backups.
+
+Keys created by older NodeWarden releases were stored as one-way hashes. They continue to authenticate, but cannot be displayed. Those accounts must explicitly rotate once before the key becomes viewable under the Bitwarden-compatible storage model.
 
 API key login authenticates the client, but it does not unlock the vault. The client still needs local key material or a key derived from the master password to decrypt vault data.
 

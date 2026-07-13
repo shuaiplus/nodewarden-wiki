@@ -33,8 +33,8 @@ Public APIs do not require a Bearer token, but sensitive paths still use rate li
 | `GET` | `/api/accounts/revision-date` | Return account revision date. |
 | `POST` | `/api/accounts/verify-password` | Verify master password hash. |
 | `PUT`, `POST` | `/api/accounts/verify-devices` | Toggle device verification. |
-| `POST` | `/api/accounts/api-key`, `/api/accounts/api_key` | View or create personal API key. |
-| `POST` | `/api/accounts/rotate-api-key`, `/api/accounts/rotate_api_key` | Rotate personal API key and clear old refresh tokens. |
+| `POST` | `/api/accounts/api-key`, `/api/accounts/api_key` | Verify the user and return the existing personal API key without changing it; creates one only for legacy accounts that have no key. |
+| `POST` | `/api/accounts/rotate-api-key`, `/api/accounts/rotate_api_key` | Explicitly replace the personal API key; unrelated login sessions remain valid. |
 
 ## Vault
 

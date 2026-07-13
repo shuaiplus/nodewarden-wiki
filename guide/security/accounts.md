@@ -57,7 +57,7 @@ That flow is handled by the password change API in `src/handlers/accounts.ts`.
 
 Access tokens contain `sstamp`. Each token verification compares it with the user's current `securityStamp`.
 
-When high-risk operations such as password change, API key rotation, or 2FA recovery update `securityStamp`, old access tokens become invalid.
+When operations such as password change or 2FA recovery update `securityStamp`, old access tokens become invalid. Bitwarden-compatible personal API key rotation changes only the API key and does not rotate `securityStamp` or revoke unrelated login sessions.
 
 ## Password hints
 

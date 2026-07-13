@@ -38,6 +38,10 @@ These values do not enter instance backups:
 
 If you rely on Send for long-term sharing, handle it separately. Instance backup primarily protects accounts, vault items, folders, attachments, domain rules, and backup settings.
 
+This exclusion is enforced on both sides. New archives do not contain device or session tables. During restore, the importer reads only an explicit table allowlist, ignores remembered-device rows and other runtime authentication tables found in older or modified archives, and does not clear or replace the target instance's existing device, session, authentication-request, or remembered-2FA state.
+
+An archive therefore never carries a reusable API key, access/refresh session, device session, login approval request, remembered-2FA token, passkey challenge, or one-time attachment download token that can be replayed as a login credential. WebAuthn credential rows contain the registered public credential and encrypted account material, not the authenticator's private key.
+
 ## Are attachments backed up
 
 Attachments have two parts:

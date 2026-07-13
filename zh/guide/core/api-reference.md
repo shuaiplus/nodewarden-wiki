@@ -33,8 +33,8 @@
 | `GET` | `/api/accounts/revision-date` | 返回账号修订时间。 |
 | `POST` | `/api/accounts/verify-password` | 校验主密码 hash。 |
 | `PUT`, `POST` | `/api/accounts/verify-devices` | 开关设备验证。 |
-| `POST` | `/api/accounts/api-key`, `/api/accounts/api_key` | 查看或创建个人 API Key。 |
-| `POST` | `/api/accounts/rotate-api-key`, `/api/accounts/rotate_api_key` | 轮换个人 API Key，并清理旧 refresh token。 |
+| `POST` | `/api/accounts/api-key`, `/api/accounts/api_key` | 验证用户后只读返回现有个人 API Key；仅对从未有过 Key 的旧账号创建一次。 |
+| `POST` | `/api/accounts/rotate-api-key`, `/api/accounts/rotate_api_key` | 明确替换个人 API Key；无关登录会话保持有效。 |
 
 ## 密码库
 
