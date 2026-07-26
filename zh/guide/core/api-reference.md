@@ -108,7 +108,7 @@
 | `PUT`, `POST` | `/api/admin/users/{id}/status` | 启用或封禁用户。 |
 | `DELETE` | `/api/admin/users/{id}` | 删除用户并清理关联附件和 Send 文件。 |
 | `POST` | `/api/admin/backup/export`, `/api/admin/backup/import` | 导出或导入实例备份。 |
-| `GET` | `/api/admin/backup/blob` | 本地完整导出时下载附件 blob，供前端重新打包 ZIP。 |
+| `POST` | `/api/admin/backup/blob` | 本地完整导出时下载附件 blob，供前端重新打包 ZIP。`blobName` 与 `masterPasswordHash` 通过 JSON 请求体提交；凭据不得出现在 URL 中。 |
 | `GET`, `PUT` | `/api/admin/backup/settings` | 获取或保存备份中心设置。 |
 | `GET`, `POST` | `/api/admin/backup/settings/repair` | 检查或修复备份设置加密状态。 |
 | `POST` | `/api/admin/backup/run` | 立即执行远程备份。 |

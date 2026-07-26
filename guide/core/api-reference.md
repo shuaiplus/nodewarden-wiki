@@ -108,7 +108,7 @@ Administrator APIs require the current user to be an admin.
 | `PUT`, `POST` | `/api/admin/users/{id}/status` | Enable or ban a user. |
 | `DELETE` | `/api/admin/users/{id}` | Delete user and associated attachments and Send files. |
 | `POST` | `/api/admin/backup/export`, `/api/admin/backup/import` | Export or import instance backup. |
-| `GET` | `/api/admin/backup/blob` | Download attachment blobs during full local export so the frontend can repackage ZIP. |
+| `POST` | `/api/admin/backup/blob` | Download attachment blobs during full local export so the frontend can repackage ZIP. Send `blobName` and `masterPasswordHash` in the JSON body; credentials must never be placed in the URL. |
 | `GET`, `PUT` | `/api/admin/backup/settings` | Get or save backup center settings. |
 | `GET`, `POST` | `/api/admin/backup/settings/repair` | Check or repair backup settings encryption status. |
 | `POST` | `/api/admin/backup/run` | Run remote backup immediately. |
