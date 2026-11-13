@@ -2,6 +2,10 @@
 
 If you have not yet identified which files a change touches, start with the [Change Map](/guide/architecture/change-map). This page lists commands and local rules; cross-layer impact should be reasoned from the change map.
 
+## Build environment
+
+The main application's `package.json` requires Node.js `^22.23.4 || ^24.22.1 || ^26.12.1`, with `.node-version` selecting `24.22.1`. Align local and Cloudflare builds, including any `NODE_VERSION` override. The frontend uses Vite 8 and the Tailwind CSS 4 Vite plugin, configured in `webapp/vite.config.ts`.
+
 ## npm scripts and `scripts/`
 
 | npm script | Purpose | Underlying script / notes |
@@ -40,6 +44,18 @@ Wiki:
 cd nodewarden-wiki
 npm run build
 ```
+
+## Regression checks by change area
+
+| Change area | Existing command |
+| --- | --- |
+| Config, prelogin, and account-key responses | `npm run test:config-compatibility` |
+| Cipher fields, editing, sync, and import/export compatibility | `npm run test:vault-compatibility` |
+| Browser cryptography checks and registration errors | `npm run test:web-crypto` |
+| Notification tickets and connection authentication | `npm run test:notifications-security` |
+| Desktop/extension/mobile WebAuthn connectors and headers | `npm run test:webauthn-connectors` |
+
+Connector checks can also run separately through `test:webauthn-mobile` and `test:webauthn-connector`. These verify code and protocol behavior; they do not replace actual client login, sync, or hardware-authenticator testing.
 
 ## High-risk areas
 

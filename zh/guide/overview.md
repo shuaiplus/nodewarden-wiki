@@ -26,6 +26,8 @@ Vaultwarden 是成熟的 Rust 服务端，适合传统服务器、Docker、数�
 | 登录请求 | 支持 | 在另一台设备批准免密或跨设备登录。见 [登录请求](/zh/guide/core/login-requests)。 |
 | `/api/sync` | 支持 | 返回 profile、folders、ciphers（含扩展类型）、domains、sends 与解密选项。 |
 | 网页密码库 | 支持 | 原创 UI；设备管理在 **设置 → 安全**；支持全屏。 |
+| 密码与密钥生成器 | 支持 | 本地生成密码、口令短语、PIN、用户名、邮箱别名和 SSH 密钥，见 [生成器](/zh/guide/core/generator)。 |
+| 隐藏 Web Vault | 支持 | `HIDE_WEB_VAULT=1` 隐藏服务端前端资源，保留客户端 API，见 [配置与密钥](/zh/guide/deployment/configuration)。 |
 | 密码安全检查 | 支持 | 仅 Web 保险库：手动检查已泄露 / 重复 / 弱密码，HIBP k-匿名。见 [密码安全检查](/zh/guide/security/password-security)。 |
 | TOTP（条目 + 2FA） | 支持 | 用户级 2FA；条目 TOTP 含 `steam://`；Web 端可上传二维码。 |
 | 两步验证提供商 | 支持 | TOTP、YubiKey OTP、通行密钥 2FA、恢复码、记住设备。 |

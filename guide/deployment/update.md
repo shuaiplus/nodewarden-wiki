@@ -2,7 +2,16 @@
 
 NodeWarden updates focus on keeping code, the D1 schema, frontend assets, and `JWT_SECRET` stable.
 
-User-visible changes by version are documented in [`RELEASE_NOTES.md`](https://github.com/shuaiplus/NodeWarden/blob/main/RELEASE_NOTES.md) on GitHub only (not duplicated in this wiki).
+This documentation was checked against the main repository on 2026-11-13, at package version `1.8.1`, including compatibility fixes merged after that version was set. Version announcements are in [GitHub Releases](https://github.com/shuaiplus/NodeWarden/releases); the wiki describes current behavior and upgrade operations rather than duplicating release notes.
+
+## Upgrade checks for the current code
+
+1. Align builds with `24.22.1` in `.node-version` and check for an older Cloudflare `NODE_VERSION` override. See [Development Conventions](/guide/architecture/development) for the supported version ranges.
+2. Preserve the original D1 database, file storage, `JWT_SECRET`, both Durable Object bindings, and their migration history.
+3. Keep current asset settings: `run_worker_first = true` and `html_handling = "none"`. If using `HIDE_WEB_VAULT=1`, check its effect on the WebAuthn connector pages you need.
+4. Custom notification clients must negotiate with a Bearer header and use single-use connection tickets; access JWTs in URLs are no longer supported.
+5. Newer CLI versions depend on the user-key ID backfill endpoint. Runtime schema initialization adds the column and clients backfill it; no account reset is needed.
+6. Legacy password verifiers upgrade after successful password login and any required 2FA, preserving vault keys.
 
 ## What fork users should do
 

@@ -83,3 +83,9 @@ Manage devices in the Web Vault under **Settings → Security**.
 ## Cipher types and TOTP
 
 Sync includes extended cipher types (bank account, driver's license, passport, SSH, etc.) when present. Login TOTP fields follow Bitwarden EncString rules; `steam://` URIs are supported for authenticator entries.
+
+## Follow-up requests from newer clients
+
+Newer clients may record the user key ID after obtaining tokens. The server supports `POST /api/accounts/key-management/user-key-id` and returns `UserKeyId` in sync. First writes and same-value retries succeed, including concurrent retries from multiple clients. If CLI login stops after token issuance, check this endpoint and update the server rather than resetting the account to address a protocol mismatch.
+
+`/api/config` also advertises the Windows native credential feature and official desktop settings dialog. Actual controls depend on client version. See [Passkey Login](/guide/security/passkey-login) for connector behavior and the boundaries of account login and PRF unlock.

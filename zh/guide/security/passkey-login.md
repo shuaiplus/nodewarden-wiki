@@ -1,301 +1,70 @@
 # Passkey 登录
 
-NodeWarden 支持使用 Passkey（WebAuthn/FIDO2）登录账户，提供无密码登录体验。
+NodeWarden 支持 WebAuthn/FIDO2 账户登录，以及可选的 PRF 保险库解锁。请保留主密码和恢复方式：完成身份认证与取得密码库解密密钥是两个步骤。
 
-## 什么是 Passkey
+## 区分三种 Passkey 功能
 
-Passkey 是基于 FIDO2/WebAuthn 标准的现代身份认证方式：
+| 功能 | 用途 |
+| --- | --- |
+| 账户 Passkey 登录 | 不输入主密码即可完成 NodeWarden 身份认证；通过验证的账户 Passkey 可满足登录 2FA 要求。 |
+| PRF 保险库解锁 | 使用认证器的 PRF 输出在本地解开保险库密钥，需要凭证已保存加密密钥集，且当前浏览器和认证器能返回 PRF 输出。 |
+| 通行密钥作为第二因素 | 在密码登录后追加 WebAuthn 验证，与账户登录凭证使用不同的用途标记，见 [两步验证与设备](/zh/guide/security/two-factor-devices)。 |
 
-- **无需密码** - 使用生物识别（指纹、Face ID）或 PIN 码
-- **防钓鱼** - 密钥绑定到域名，无法被钓鱼网站窃取
-- **多设备同步** - 支持云同步（iCloud、Google Password Manager 等）
-- **用户验证** - 内置第二因素验证
+Bitwarden Desktop 的 Windows 原生凭据集成是另一项客户端能力。NodeWarden 在配置中声明 `windows-native-credential-sync: true`，这个开关不代表所有桌面版本都支持账户 Passkey 登录或 PRF 解锁。
 
-## 功能概览
+## 创建与管理账户 Passkey
 
-NodeWarden 的 Passkey 功能：
+1. 登录 Web Vault，在安全设置中打开账户 Passkey 管理。
+2. 添加 Passkey，验证主密码，并填写便于识别的名称。
+3. 按浏览器或认证器提示完成操作；设备支持 PRF 时可启用保险库解锁。
+4. 先尝试一次登录流程，再将其作为主要访问方式。
 
-- ✅ 创建和管理多个 Passkey credentials
-- ✅ 使用 Passkey 登录账户
-- ✅ PRF（伪随机函数）解锁保险库密钥
-- ✅ 与官方 Bitwarden 浏览器扩展兼容（Chromium 系）
-- ✅ Passkey 作为第二因素（满足 2FA 要求）
-- ⚠️ 最多 5 个 Passkey per 账户
+每个账户最多登记五个账户登录 Passkey；第二因素 Passkey 列表另有五个凭证的上限。安全设置中还可以删除凭证、更新 PRF 密钥集，敏感操作需要验证主密码。
 
-## 如何使用
+只用于身份认证的凭证，登录后仍需主密码解锁保险库。支持 PRF 时，可以通过“用于解锁”操作为已有凭证补充 PRF 密钥集。
 
-### 创建 Passkey
+## 登录与客户端兼容
 
-1. 登录 NodeWarden Web 应用
-2. 进入 `设置` → `安全` → `Passkey 登录`
-3. 点击 `添加 Passkey`
-4. 输入主密码进行验证
-5. 为 Passkey 命名（如"iPhone"、"YubiKey"等）
-6. 选择是否启用用于保险库解锁
-7. 按照浏览器提示完成 Passkey 创建
+在 NodeWarden Web Vault 选择“使用 Passkey 登录”，选择凭证并完成设备验证。只有已保存解锁密钥集、且当前环境能返回 PRF 输出时，才能直接解锁保险库。
 
-**创建选项：**
+| 环境 | 当前仓库提供的支持 |
+| --- | --- |
+| NodeWarden Web Vault | 账户登录、管理和 PRF 解锁流程；具体可用性取决于浏览器与认证器。 |
+| 官方 Chromium 扩展 | 内置官方扩展可信来源和账户 WebAuthn API；对应客户端版本仍需提供登录入口。 |
+| 官方桌面端 | 信任 `bw-desktop-file://bundle` 来源，提供 WebAuthn 连接页面兼容、设置对话框与 Windows 原生凭据功能标记。 |
+| 官方移动端 | 提供带回调处理的移动 WebAuthn 连接页面，用于验证流程；这不等于每个移动版本都支持账户 Passkey 登录。 |
+| 其他浏览器扩展 | 取决于扩展自身的 WebAuthn/RP ID 支持和客户端实现，不能只按浏览器能力推断。 |
 
-- **仅用于登录** - Passkey 只能验证身份，登录后仍需主密码解锁保险库
-- **用于保险库解锁** - Passkey 可直接解锁保险库，无需输入主密码（推荐）
+仓库提供的是协议兼容能力，不是所有设备的验收矩阵。反馈时请写明客户端版本、操作系统、浏览器、认证器，以及失败的是账户登录、PRF 解锁还是 2FA。
 
-### 使用 Passkey 登录
+## 连接页面与部署
 
-**NodeWarden Web：**
+官方客户端的验证流程可能使用 `/webauthn-connector.html`、`/webauthn-mobile-connector.html` 及配套 JS。必须保留精确 URL：返回 SPA 首页、重定向掉 `.html` 或额外施加嵌入限制，都可能破坏协议。Worker 为桌面/浏览器连接页面单独放行嵌入，页面代码会验证父窗口。
 
-1. 访问登录页面
-2. 点击 `使用 Passkey 登录`
-3. 浏览器弹出 Passkey 选择器
-4. 选择要使用的 Passkey 并验证（指纹/Face ID/PIN）
-5. 自动进入保险库
+使用当前 Wrangler 的 `html_handling = "none"` 配置。`HIDE_WEB_VAULT=1` 也会隐藏连接页面资源，选择客户端登录方式时需要考虑这一点。更换域名或 RP ID 可能导致已有凭证不可用，参见 [配置与密钥](/zh/guide/deployment/configuration)。
 
-**官方浏览器扩展（仅 Chromium）：**
+## PRF 密钥处理与离线使用
 
-1. 打开浏览器扩展登录页
-2. 点击 `Login with passkey`
-3. 完成 Passkey 验证
-4. 自动进入保险库
+前端从认证器 PRF 输出派生加密与认证密钥，在本地解开包装后的用户密钥。PRF 输出不发送到 NodeWarden 服务端。`webauthn_credentials` 保存登记的公钥凭证和加密密钥集，认证器私钥留在认证器中。
 
-### 管理 Passkey
+账户登录仍需连接服务器。离线解锁是独立流程，需要事先缓存密码库数据和离线解锁记录；依赖前请先阅读 [离线使用](/zh/guide/client/offline-usage)。
 
-**查看 Passkey 列表：**
-- `设置` → `安全` → `Passkey 登录`
+## 排错
 
-**删除 Passkey：**
-1. 在 Passkey 列表中找到要删除的项
-2. 点击删除按钮
-3. 输入主密码确认
+- 创建失败：检查 HTTPS、WebAuthn 能力、五个凭证上限，以及 RP ID 和来源配置。
+- 验证成功但密码库仍锁定：检查是否保存了解锁密钥集，以及当前认证器能否返回 PRF 输出，必要时使用主密码。
+- 官方客户端验证弹窗失败：检查连接页面是否重定向、返回 `404` 或 SPA HTML、出现嵌入策略错误，并检查代理和 `HIDE_WEB_VAULT`。
+- 客户端没有 Passkey 入口：先确认该客户端的功能支持，服务端不能替它增加 UI。
 
-**启用保险库解锁：**
+## API 与实现
 
-如果创建时未启用，可以后续开启：
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| `GET` | `/identity/accounts/webauthn/assertion-options` | 公开的账户登录挑战。 |
+| `POST` | `/identity/connect/token` | `grant_type=webauthn` 账户 Passkey 认证。 |
+| `GET`, `POST`, `PUT` | `/api/webauthn` | 列出、创建凭证或更新加密密钥集。 |
+| `POST` | `/api/webauthn/attestation-options` | 验证主密码后获取注册选项。 |
+| `POST` | `/api/webauthn/assertion-options` | 获取更新凭证密钥集所需的验证选项。 |
+| `POST` | `/api/webauthn/{id}/delete` | 验证后删除凭证。 |
 
-1. 在 Passkey 列表中找到对应项
-2. 点击 `启用用于解锁`
-3. 输入主密码验证
-4. 按提示完成 PRF 密钥创建
-
-## 浏览器兼容性
-
-### NodeWarden Web 应用
-
-| 浏览器 | 创建 Passkey | 登录 | 保险库解锁 |
-|--------|-------------|------|-----------|
-| Chrome (Desktop) | ✅ | ✅ | ✅ |
-| Edge (Desktop) | ✅ | ✅ | ✅ |
-| Safari (macOS) | ✅ | ✅ | ✅ |
-| Safari (iOS) | ✅ | ✅ | ✅ |
-| Firefox | ✅ | ✅ | ⚠️ PRF 支持有限 |
-| Chrome (Android) | ✅ | ✅ | ✅ |
-
-### 官方 Bitwarden 客户端
-
-| 客户端 | Passkey 登录支持 |
-|--------|----------------|
-| Browser Extension (Chromium) | ✅ |
-| Browser Extension (Firefox) | ❌ |
-| Browser Extension (Safari) | ❌ |
-| Desktop App | ❌ 当前版本 |
-| Mobile App | ❌ 当前版本 |
-| Web Vault | ✅ |
-
-**限制说明：**
-
-- Firefox/Safari 扩展环境无法按官方要求覆盖 RP ID，因此官方扩展未开放 Passkey 功能
-- 桌面和移动客户端的 Passkey 支持取决于官方 Bitwarden 更新
-
-## Passkey 设备支持
-
-### 平台认证器
-
-**Windows Hello：**
-- Windows 10/11 内置
-- 支持指纹、面部识别、PIN
-
-**Touch ID / Face ID：**
-- macOS 和 iOS 设备
-- iCloud 钥匙串同步
-
-**Android：**
-- Android 9+ 内置
-- Google Password Manager 同步
-
-### 安全密钥
-
-支持 FIDO2 硬件安全密钥：
-
-- YubiKey 5 系列
-- Google Titan Security Key
-- 其他符合 FIDO2 标准的密钥
-
-## 安全考虑
-
-### Passkey vs 主密码
-
-| 特性 | Passkey | 主密码 |
-|------|---------|-------|
-| 防钓鱼 | ✅ 域名绑定 | ❌ 用户易上当 |
-| 防暴力破解 | ✅ 硬件限速 | ⚠️ 取决于强度 |
-| 多设备同步 | ✅ 平台同步 | ❌ 需手动记忆 |
-| 离线可用 | ✅ | ✅ |
-| 服务端不存储秘密 | ✅ 仅公钥 | ⚠️ 存储哈希 |
-
-### PRF 密钥机制
-
-启用保险库解锁时，NodeWarden 使用 PRF（Pseudo-Random Function）：
-
-1. 在 Passkey 验证时，authenticator 生成一个伪随机输出
-2. 该输出派生出对称密钥（PRF Key）
-3. PRF Key 解密封装的保险库密钥（User Key）
-4. **PRF 输出永不传输到服务器**
-
-这确保：
-- 服务器无法解密保险库
-- 即使服务器被攻破，保险库仍安全
-- Passkey 丢失可通过主密码恢复
-
-### 最佳实践
-
-1. **注册多个 Passkey** - 避免单点故障
-   - 主设备 Passkey（如 iPhone）
-   - 备用设备 Passkey（如 iPad）
-   - 硬件安全密钥作为终极备份
-
-2. **保留主密码** - Passkey 是补充，不是替代
-   - 主密码用于密钥轮换
-   - Passkey 全部丢失时的恢复手段
-
-3. **妥善保管安全密钥**
-   - 硬件密钥单独存放
-   - 记录恢复码（如有）
-
-4. **定期审查**
-   - 删除不再使用的设备 Passkey
-   - 更新 Passkey 名称以反映当前设备
-
-## 故障排除
-
-### 创建 Passkey 失败
-
-**可能原因：**
-- 浏览器不支持 WebAuthn
-- Authenticator 不支持 PRF extension
-- 已达到 5 个 Passkey 上限
-
-**解决方法：**
-- 更新浏览器到最新版本
-- 删除不再使用的旧 Passkey
-- 使用不同的 authenticator
-
-### Passkey 登录失败
-
-**可能原因：**
-- Passkey 已被删除
-- 网络连接问题
-- Credential ID 不匹配
-
-**解决方法：**
-- 尝试主密码登录
-- 检查网络连接
-- 联系管理员检查账户状态
-
-### 保险库解锁失败
-
-**症状：**
-- Passkey 验证成功，但保险库仍锁定
-- 提示"需要主密码"
-
-**可能原因：**
-- 该 Passkey 未启用保险库解锁
-- PRF 密钥生成失败
-- 浏览器不支持 PRF extension
-
-**解决方法：**
-- 删除该 Passkey 并重新创建，确保勾选"用于保险库解锁"
-- 使用支持 PRF 的浏览器（Chrome、Edge、Safari）
-- 改用主密码登录
-
-### 官方扩展不显示 Passkey 选项
-
-**可能原因：**
-- 使用的是 Firefox 或 Safari 扩展
-- 扩展版本过旧
-- 服务器配置问题
-
-**解决方法：**
-- 在 Chromium 系浏览器（Chrome、Edge、Brave）中使用
-- 更新扩展到最新版本
-- 在 NodeWarden Web 应用中使用 Passkey
-
-## 技术细节
-
-### WebAuthn 参数
-
-**注册（Registration）：**
-- `residentKey: required` - 可发现 credential
-- `userVerification: required` - 必须用户验证
-- `attestation: none` - 无需设备证明
-
-**认证（Authentication）：**
-- `allowCredentials: []` - 空列表，使用可发现模式
-- `userVerification: required` - 必须用户验证
-
-### PRF 扩展
-
-**Salt：**
-```
-SHA-256("passwordless-login")
-```
-
-**密钥派生：**
-```
-PRF output (32 bytes)
-  ↓ HKDF-Expand
-  ├─ enc key (32 bytes)
-  └─ mac key (32 bytes)
-```
-
-### 数据库架构
-
-Passkey credentials 存储在 `webauthn_credentials` 表：
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| id | TEXT | UUID |
-| user_id | TEXT | 所属用户 |
-| name | TEXT | 用户定义名称 |
-| credential_id | TEXT | Base64url encoded |
-| public_key | TEXT | COSE 格式公钥 |
-| counter | INTEGER | 签名计数器 |
-| supports_prf | INTEGER | 是否支持 PRF |
-| encrypted_user_key | TEXT | PRF 加密的 User Key |
-| encrypted_public_key | TEXT | 用于密钥轮换 |
-| encrypted_private_key | TEXT | 用于密钥轮换 |
-
-### API Endpoints
-
-**公开接口：**
-- `GET /identity/accounts/webauthn/assertion-options` - 获取认证选项
-- `POST /identity/connect/token` - `grant_type=webauthn`
-
-**认证接口（需登录）：**
-- `GET /api/webauthn` - 列出 Passkey
-- `POST /api/webauthn/attestation-options` - 获取注册选项
-- `POST /api/webauthn` - 保存新 Passkey
-- `POST /api/webauthn/:id/delete` - 删除 Passkey
-- `PUT /api/webauthn` - 更新 PRF keyset
-
-详见 [API 参考](../core/api-reference.md)。
-
-## 相关文档
-
-- [账户安全](../security/accounts.md)
-- [双因素认证](../security/two-factor-devices.md)
-- [离线使用](../client/offline-usage.md#passkey-prf-解锁)
-- [前端架构](../architecture/frontend.md)
-
-## 参考资料
-
-- [WebAuthn 标准](https://www.w3.org/TR/webauthn-3/)
-- [FIDO2 规范](https://fidoalliance.org/fido2/)
-- [Passkeys.dev](https://passkeys.dev/)
+实现见 `src/handlers/account-passkeys.ts`、`src/utils/account-passkeys.ts`、`src/utils/origins.ts` 和 `webapp/src/lib/account-passkeys.ts`。连接页面回归检查使用 `npm run test:webauthn-connectors`，更多账户接口见 [API 参考](/zh/guide/core/api-reference)。

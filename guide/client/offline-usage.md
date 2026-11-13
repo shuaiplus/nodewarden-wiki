@@ -11,7 +11,7 @@ NodeWarden uses a multi-layer caching strategy:
 1. **Service Worker Cache**
    - App shell (HTML, CSS, JS)
    - Static resources (icons, fonts)
-   - Pre-cached API responses
+   - API, identity, and notification paths bypass Service Worker caching
 
 2. **IndexedDB Cache**
    - Vault data (ciphers, folders, sends)
@@ -42,7 +42,7 @@ Next time you're offline, enter your master password to unlock the locally cache
 
 NodeWarden actively detects network connection status:
 
-- **Detection timeout** - 3.5 seconds
+- **Detection timeout** - 8 seconds per probe; two consecutive failures mark the service offline unless the browser already reports offline
 - **Result caching** - 5 seconds
 - **Detection method** - Lightweight request to server
 
@@ -166,7 +166,7 @@ NodeWarden uses Web Workers to process vault decryption in background threads:
 3. Worker returns decrypted vault data
 4. Main thread updates UI
 
-See [Frontend Architecture - Web Worker](../architecture/frontend.md#web-worker) for details.
+See [Frontend Architecture - PWA and Offline Support](../architecture/frontend.md#pwa-and-offline-support) for details.
 
 ## Troubleshooting
 
@@ -221,10 +221,10 @@ See [Frontend Architecture - Web Worker](../architecture/frontend.md#web-worker)
 - Strategy: Cache First
 - Background update check, takes effect on next launch
 
-**API responses:**
-- Strategy: Network First
-- Return cache on network failure
-- Successful responses auto-update cache
+**APIs and offline data:**
+- Service Worker does not cache API responses
+- The application saves encrypted vault snapshots in IndexedDB after online sync
+- Offline views read those snapshots rather than simulating successful server writes
 
 **Vault data:**
 - Complete update after each successful sync
@@ -234,9 +234,9 @@ See [Frontend Architecture - Web Worker](../architecture/frontend.md#web-worker)
 
 ```
 1. Check navigator.onLine (rough estimate)
-2. Send HEAD request to /alive endpoint
-3. 3.5s timeout considered offline
-4. Result cached 5s to avoid frequent requests
+2. GET /api/web-bootstrap?statusProbe=... with HTTP caching disabled
+3. Each probe times out after 8s; mark offline when the browser reports offline or two consecutive probes fail
+4. Any same-origin HTTP response, including 4xx/5xx, means reachable; cache the result for 5s
 ```
 
 ### Related Files

@@ -19,6 +19,12 @@ If the page says `JWT_SECRET` is missing, add it as a Worker Secret. Production 
 
 In this flow, Cloudflare builds and deploys the repository. `wrangler.toml` or `wrangler.kv.toml` decides the binding names. The Worker automatically initializes the D1 schema the first time it handles a request, so users do not need to upload SQL manually.
 
+## Node.js version
+
+The main application currently declares `^22.23.4 || ^24.22.1 || ^26.12.1` in `package.json`. `.node-version` selects `24.22.1`. Use that version for local builds and check any Cloudflare build `NODE_VERSION` override when updating; an older override can take precedence over the repository file.
+
+These are build-tool requirements. The deployed Worker runs in Cloudflare's runtime. For future updates, read `package.json` and `.node-version` together rather than keeping an older minimum from release notes.
+
 ## CLI deployment
 
 ```powershell
@@ -35,13 +41,18 @@ npm run deploy
 npm run deploy:kv
 ```
 
-After deployment, set `JWT_SECRET`:
+After deployment, set the runtime Secret. Use the default config for R2, or the second command for KV:
 
 ```powershell
 npx wrangler secret put JWT_SECRET
+
+# KV mode
+npx wrangler secret put JWT_SECRET -c wrangler.kv.toml
 ```
 
 Use a random `JWT_SECRET` of at least 32 characters. Do not put it in `wrangler.toml`, `.dev.vars`, GitHub logs, or the repository.
+
+Both Wrangler configs already set `[build].command = "npm run build"`, so these CLI deployment commands build the frontend before publishing. See [Cloudflare Settings](/guide/deployment/cloudflare) for D1 bindings and resource checks. Add production secrets to Worker runtime Variables and Secrets, not only build variables.
 
 ## R2 mode and KV mode
 

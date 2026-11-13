@@ -18,6 +18,12 @@
 
 这套流程里，用户实际做的是把代码交给 Cloudflare 构建并部署。代码里的 `wrangler.toml` 或 `wrangler.kv.toml` 决定绑定名，Worker 第一次处理请求时会自动初始化 D1 schema，不需要用户上传 SQL。
 
+## Node.js 版本
+
+主应用当前在 `package.json` 声明 `^22.23.4 || ^24.22.1 || ^26.12.1`，`.node-version` 指定 `24.22.1`。本地构建使用该版本；更新时也要检查 Cloudflare 构建环境中的 `NODE_VERSION` 覆盖值，旧的覆盖值可能优先于仓库文件生效。
+
+这是构建工具的版本要求，部署后的 Worker 使用 Cloudflare 运行时。后续更新以 `package.json` 和 `.node-version` 为准，不要一直沿用旧版发布说明里的最低版本。
+
 ## CLI 部署
 
 ```powershell
@@ -34,13 +40,18 @@ npm run deploy
 npm run deploy:kv
 ```
 
-部署完成后设置 JWT_SECRET：
+部署完成后设置运行时 Secret。R2 模式使用默认配置；KV 模式请改用下面的第二条命令：
 
 ```powershell
 npx wrangler secret put JWT_SECRET
+
+# KV 模式
+npx wrangler secret put JWT_SECRET -c wrangler.kv.toml
 ```
 
 `JWT_SECRET` 建议使用 32 位以上随机字符串。不要使用示例值，也不要写进 `wrangler.toml`、`.dev.vars` 或 GitHub 仓库。
+
+`wrangler.toml` 和 `wrangler.kv.toml` 的 `[build]` 已配置 `npm run build`，因此上述 CLI 部署命令会先构建前端。D1 绑定与资源检查见 [Cloudflare 参数](/zh/guide/deployment/cloudflare)。生产密钥要添加到 Worker 的“变量和机密”，不要只设置构建变量。
 
 ## R2 模式和 KV 模式
 

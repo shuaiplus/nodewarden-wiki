@@ -26,7 +26,7 @@ PWA provides offline capabilities through Service Worker:
 
 - **App Shell Caching** - App interface loads even when offline
 - **Static Resource Caching** - Icons, styles, scripts are automatically cached
-- **API Response Caching** - Vault data cached locally
+- **Local Vault Cache** - The application saves encrypted vault snapshots in IndexedDB for offline reads; API paths bypass Service Worker caching
 - **Offline Fallback Page** - Friendly message when network is unavailable
 
 See [Offline Usage](./offline-usage.md) for details.
@@ -97,9 +97,9 @@ PWA version compared to official desktop clients:
 NodeWarden PWA uses the following technologies:
 
 - **Web App Manifest** - Defines app metadata, icons, shortcuts
-- **Service Worker** - Provides offline caching and background sync
-- **Cache API** - Manages static resources and API response caching
-- **IndexedDB** - Stores vault data and offline unlock records
+- **Service Worker** - Caches the app shell and static resources, refreshing shell caches while online
+- **Cache API** - Manages app-shell and static-resource caches, not authenticated API responses
+- **IndexedDB** - Stores encrypted vault snapshots; the application keeps offline unlock records in localStorage
 
 Related architecture docs: [Frontend Architecture](../architecture/frontend.md)
 

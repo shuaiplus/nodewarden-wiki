@@ -2,6 +2,10 @@
 
 如果还没判断清楚这次改动会牵动哪些文件，先看 [变更维护地图](/zh/guide/architecture/change-map)。这页只列命令和局部约定，真正的跨层影响要从维护地图里反推。
 
+## 构建环境
+
+主应用 `package.json` 要求 Node.js `^22.23.4 || ^24.22.1 || ^26.12.1`，`.node-version` 指定 `24.22.1`。本地和 Cloudflare 构建环境应对齐，升级时同步检查 `NODE_VERSION` 覆盖值。前端使用 Vite 8 和 Tailwind CSS 4 的 Vite 插件，配置入口是 `webapp/vite.config.ts`。
+
 ## npm 脚本与 `scripts/`
 
 | npm 脚本 | 用途 | 对应脚本 / 说明 |
@@ -40,6 +44,18 @@ wiki 改动：
 cd nodewarden-wiki
 npm run build
 ```
+
+## 按改动选择回归检查
+
+| 改动范围 | 已有命令 |
+| --- | --- |
+| config、预登录、账户密钥响应 | `npm run test:config-compatibility` |
+| 条目字段、编辑、同步与导入导出兼容 | `npm run test:vault-compatibility` |
+| 浏览器加密能力与注册失败提示 | `npm run test:web-crypto` |
+| 通知票据与连接认证 | `npm run test:notifications-security` |
+| WebAuthn 桌面/扩展/移动连接页面与响应头 | `npm run test:webauthn-connectors` |
+
+连接页面也可分别运行 `test:webauthn-mobile` 和 `test:webauthn-connector`。这些检查验证代码和协议行为，不能替代实际客户端登录、同步或硬件认证器测试。
 
 ## 高风险区域
 

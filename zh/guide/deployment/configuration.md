@@ -8,6 +8,9 @@ NodeWarden 的配置分两类：部署绑定和运行时数据。部署绑定由
 
 ```powershell
 npx wrangler secret put JWT_SECRET
+
+# KV 模式
+npx wrangler secret put JWT_SECRET -c wrangler.kv.toml
 ```
 
 不要把它写进：
@@ -37,6 +40,23 @@ JWT_SECRET 变更的影响很大：
 - 少于 32 个字符：拒绝。
 
 弱密钥不是警告级问题，而是会阻止注册或 API 请求继续执行。
+
+## 隐藏 Web Vault
+
+在 Worker 的运行时“变量和机密”添加文本变量 `HIDE_WEB_VAULT=1`。启用后，服务端前端页面和静态资源返回 `404 Not Found`；官方客户端所需的登录、同步、附件、Send、图标和通知 API 仍可使用。删除变量或将值改为非 `1` 即可恢复。
+
+已安装或缓存的 PWA 可能继续使用本地前端。此开关不负责撤销会话或清除本地数据；需要移除设备时使用设备管理。WebAuthn 连接 HTML/JS 也属于前端资源，依赖这些页面的客户端验证流程会受影响，应在启用前确认所用登录方式。
+
+## WebAuthn 与 Yubico 配置
+
+| 变量 | 用途 |
+| --- | --- |
+| `WEBAUTHN_RP_ID` | 可选的 WebAuthn RP ID；默认按请求主机确定。 |
+| `WEBAUTHN_RP_NAME` | 可选的认证器显示名称。 |
+| `WEBAUTHN_ALLOWED_ORIGINS` | 逗号分隔的额外可信来源，追加到内置官方扩展和桌面端来源。 |
+| `YUBICO_VALIDATION_URLS` | 可选的 Yubico OTP 验证服务地址；保留旧别名 `globalSettings__yubico__validationUrls`。 |
+
+改变域名或 RP ID 会影响已有 Passkey 的可用性。默认官方来源见 `src/utils/origins.ts`，只追加确实可信的来源。Yubico Client ID 和 Secret Key 由活跃管理员在安全设置中管理，相关更改写入审计日志。
 
 ## D1 config 表
 

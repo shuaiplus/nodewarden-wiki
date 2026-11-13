@@ -15,13 +15,15 @@ During registration, the client submits:
 - KDF parameters
 - master password hint
 
-The server applies another PBKDF2-SHA256 layer to `masterPasswordHash`:
+The server applies a second PBKDF2-SHA256 layer to the client's `masterPasswordHash`, using a random 32-byte salt and 100000 iterations. It stores:
 
 ```text
-serverHash = PBKDF2-SHA256(clientHash, email, 100000)
+$s2$100000$<Base64 salt>$<Base64 digest>
 ```
 
-It stores the result with an `$s$` prefix. If the database leaks, the stored hash cannot be submitted directly as the client login value.
+The implementation is in `src/services/password-verifier.ts`. Registration and password changes write this format. Legacy `$s$` verifiers with an email-based salt and raw legacy values remain verifiable, and upgrade after successful password authentication and any required two-factor verification. The upgrade replaces only the server verifier, preserving vault keys and existing sessions; users do not need to reset passwords or reimport vaults.
+
+Missing users and malformed verifiers also incur password-derivation work, alongside consistent failure responses to reduce account-discovery signals. The stored verifier cannot be submitted directly as the client login value.
 
 ## You cannot recover by editing the database
 

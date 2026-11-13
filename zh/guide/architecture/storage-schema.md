@@ -13,7 +13,7 @@ NodeWarden 的 D1 schema 有两份来源：
 
 ```ts
 const STORAGE_SCHEMA_VERSION_KEY = 'schema.version';
-const STORAGE_SCHEMA_VERSION = '...';
+const STORAGE_SCHEMA_VERSION = '2026-11-04-user-key-id';
 ```
 
 Worker 初始化时会读取 `config.schema.version`。如果不同，就执行 `ensureStorageSchema()`，然后写回新版本。
@@ -26,6 +26,10 @@ Worker 初始化时会读取 `config.schema.version`。如果不同，就执行 
 | --- | --- |
 | `config` | 运行配置、schema 版本、备份配置、运行锁。 |
 | `users` | 用户、主密码验证 hash、加密 key、角色、状态、TOTP、API key。 |
+| `webauthn_credentials` | 账户登录与第二因素公钥凭证、加密 PRF 密钥集，通过 `purpose` 区分。 |
+| `webauthn_challenges` | 限时、一次性 WebAuthn 挑战。 |
+| `auth_requests` | 跨设备登录/解锁审批请求。 |
+| `totp_login_replays` | 防止登录 TOTP 验证码重复使用。 |
 | `domain_settings` | 用户域名匹配规则。 |
 | `user_revisions` | 每个用户的 vault revision date。 |
 | `folders` | 文件夹。 |
@@ -73,3 +77,7 @@ D1 `.bind()` 不接受 `undefined`。`StorageService.safeBind()` 会把 `undefin
 7. 判断是否需要更新审计日志或限流。
 
 不要把运行态表误认为可迁移数据。`refresh_tokens`、`devices`、`trusted_two_factor_device_tokens`、`login_attempts_ip`、`used_attachment_download_tokens`、备份运行锁和审计日志都属于当前实例运行状态，默认不进入实例备份。
+
+## 用户密钥 ID
+
+`users.user_key_id` 是新版客户端补记的元数据，通过独立条件写入接口设置；普通 `saveUser()` 不修改它。运行时 schema 会为旧数据库补列。它不进入实例备份，还原后由客户端重新回填，详见 [兼容性策略](/zh/guide/architecture/compatibility)。`webauthn_challenges`、`auth_requests` 和 `totp_login_replays` 同样属于临时认证状态，不进入实例备份。

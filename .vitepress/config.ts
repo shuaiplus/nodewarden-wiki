@@ -61,6 +61,7 @@ const englishSidebar: DefaultTheme.Sidebar = {
       text: 'Features and Security',
       items: [
         { text: 'Vault and Sync', link: '/guide/core/vault-sync' },
+        { text: 'Password and Key Generator', link: '/guide/core/generator' },
         { text: 'Attachments and Storage', link: '/guide/core/attachments' },
         { text: 'Send and Public Access', link: '/guide/core/send' },
         { text: 'Import and Export', link: '/guide/core/import-export' },
@@ -130,6 +131,7 @@ const chineseSidebar: DefaultTheme.Sidebar = {
       text: '功能与安全',
       items: [
         { text: '密码库与同步', link: '/zh/guide/core/vault-sync' },
+        { text: '密码与密钥生成器', link: '/zh/guide/core/generator' },
         { text: '附件与文件存储', link: '/zh/guide/core/attachments' },
         { text: 'Send 与公开访问', link: '/zh/guide/core/send' },
         { text: '导入与导出', link: '/zh/guide/core/import-export' },
@@ -175,6 +177,7 @@ const descriptions: Record<string, string> = {
   'guide/deployment/cloudflare.md': 'Cloudflare Workers, D1, R2, KV, Durable Object, assets, cron, and binding details required to run NodeWarden.',
   'guide/deployment/configuration.md': 'How NodeWarden stores deployment bindings, runtime config, JWT_SECRET, backup targets, and encrypted backup settings.',
   'guide/deployment/update.md': 'How to update a NodeWarden fork, keep D1 schema and JWT_SECRET stable, sync global domain rules, and prepare safe backups.',
+  'guide/core/generator.md': 'Generate passwords, passphrases, PINs, usernames, email aliases, and SSH keys locally in the NodeWarden Web Vault.',
   'guide/core/clients.md': 'How official Bitwarden clients connect to NodeWarden for prelogin, token login, sync, API keys, 2FA, devices, and sessions.',
   'guide/core/vault-sync.md': 'How NodeWarden stores folders, ciphers, attachments, user revisions, unknown fields, controlled fields, and /api/sync responses.',
   'guide/core/attachments.md': 'How NodeWarden stores attachment metadata in D1 and file bodies in R2 or KV, including upload, download, deletion, and size limits.',
@@ -219,6 +222,7 @@ const zhDescriptions: Record<string, string> = {
   'zh/guide/deployment/cloudflare.md': 'NodeWarden 在 Cloudflare Workers、D1、R2、KV、Durable Object、静态资源和 cron 上的部署参数。',
   'zh/guide/deployment/configuration.md': 'NodeWarden 的部署绑定、运行时配置、JWT_SECRET、备份目标和加密配置保存方式。',
   'zh/guide/deployment/update.md': '如何更新 NodeWarden fork，保持 D1 schema、JWT_SECRET、全局域名规则和备份流程稳定。',
+  'zh/guide/core/generator.md': '在 NodeWarden 网页密码库本地生成密码、口令短语、PIN、用户名、邮箱别名和 SSH 密钥。',
   'zh/guide/core/clients.md': '官方 Bitwarden 客户端连接 NodeWarden 时的预登录、登录、同步、API Key、2FA、设备和会话流程。',
   'zh/guide/core/vault-sync.md': 'NodeWarden 密码库、文件夹、附件、修订时间、未知字段保留和 /api/sync 响应机制。',
   'zh/guide/core/attachments.md': 'NodeWarden 如何把附件元数据保存在 D1，并把文件正文保存到 R2 或 KV。',

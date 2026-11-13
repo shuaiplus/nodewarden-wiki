@@ -21,7 +21,7 @@ POST /notifications/hub/negotiate
 GET  /notifications/hub
 ```
 
-Both require an access token. The token can be in `Authorization: Bearer ...` or in query parameter `access_token` for SignalR-style compatibility.
+Negotiation requires `Authorization: Bearer <access token>` and returns a single-use `connectionToken` valid for 60 seconds. Browsers connect to `/notifications/hub?id=<connectionToken>`. Clients able to set request headers may also connect to the hub directly with a Bearer header. Access JWTs in the `access_token` query parameter are no longer accepted, avoiding credential retention in logs, browser history, and monitoring systems.
 
 `handleNotificationsNegotiate()` returns WebSocket transport information. `handleNotificationsHub()` verifies the token and forwards the request to the `NotificationsHub` Durable Object.
 
@@ -45,8 +45,8 @@ Entry files:
 Flow:
 
 1. Frontend requests `/notifications/hub/negotiate` with the current access token.
-2. Frontend connects to `/notifications/hub?access_token=...`.
-3. Handler verifies the token, extracts `sub` as userId and `did` as device identifier.
+2. Frontend connects to `/notifications/hub?id=...` using the returned `connectionToken`.
+3. Handler verifies the ticket signature, scope, and expiry, consumes it in the user DO, and restores the user and device identity. The ticket cannot be reused.
 4. Handler adds `nw_uid` and `nw_did` to the forwarded URL and passes it to the user's Durable Object.
 5. Durable Object accepts the WebSocket and waits for the SignalR handshake.
 6. Frontend sends JSON protocol handshake; server returns SignalR handshake ack.
@@ -101,3 +101,7 @@ Remember:
 - Device deletion has both target-device notification and refresh-token cleanup concerns.
 
 When changing the notification protocol, check `src/durable/notifications-hub.ts`, `src/handlers/notifications.ts`, `webapp/src/App.tsx`, and `webapp/src/lib/app-support.ts`.
+
+## Connection troubleshooting
+
+Negotiate again for each reconnect. For `401`, check for expired or reused tickets and clients still putting JWTs in URLs. Proxies must preserve `Authorization`, the `id` parameter, and WebSocket Upgrade. Anonymous login-request notifications at `/notifications/anonymous-hub?Token=...` use a valid authentication-request ID and are a separate flow. Ticket signing is in `src/utils/websocket-connection-token.ts`; run `npm run test:notifications-security` for regression checks.

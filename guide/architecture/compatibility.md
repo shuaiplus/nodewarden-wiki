@@ -59,3 +59,11 @@ Start with:
 - Whether the failing cipher has invalid EncString data.
 - Whether the issue involves SSH keys, FIDO2, attachments, or UserDecryption fields.
 - Whether only one platform fails.
+
+## Current client response compatibility
+
+`src/config-response.ts` advertises the API/identity/notifications/icon endpoints and supported feature states. The reported Bitwarden server version is a compatibility value from `LIMITS`, not NodeWarden's package version. Keep configuration, prelogin, account-key, token, and sync responses aligned; newer clients may fail even after a successful token response when an expected field or follow-up endpoint is missing.
+
+`POST /api/accounts/key-management/user-key-id` supports the user-key ID backfill used by newer clients, including CLI 2026.9+. The request accepts `userKeyId` or `UserKeyId` with 32 lowercase hex characters. It is metadata and cannot decrypt a vault. The first write uses a conditional update; repeated or concurrent writes of the same ID return empty `200`, while a different ID is rejected. A successful first write bumps the vault revision so the next sync returns `UserKeyId`.
+
+The config enables the desktop settings dialog and `windows-native-credential-sync`, while official desktop and extension origins are centralized in `src/utils/origins.ts`. WebAuthn connectors and their headers must be checked together. See [Passkey Login](/guide/security/passkey-login) for the distinction between account login, 2FA, PRF unlock, and native credential integration.

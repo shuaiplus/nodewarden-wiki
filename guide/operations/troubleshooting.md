@@ -70,3 +70,23 @@ Check:
 - Target instance already has vault or Send data and may need replace-existing.
 - Attachment storage is bound.
 - KV mode did not hit a large attachment.
+
+## Frontend pages or assets return 404
+
+Check whether runtime `HIDE_WEB_VAULT` is `1`. It hides frontend assets and WebAuthn connector pages while keeping client APIs available. Remove it or set another value to restore the frontend; a PWA may still open from local cache. Also check the frontend build and `ASSETS` binding.
+
+## Registration reports unavailable browser cryptography
+
+Use HTTPS and a browser with Web Crypto support. The Web Vault checks secure-context and cryptographic capabilities before creating account keys, so this message points to the browser environment rather than an account or D1 failure.
+
+## CLI login fails after receiving a token
+
+Check for a 404 at `POST /api/accounts/key-management/user-key-id` or missing related sync fields. Update to server code with the endpoint and check schema initialization logs. Same-value retries and concurrent backfills should return empty 200. Do not reset the master password or delete accounts to address a compatibility mismatch.
+
+## WebSocket returns 401 or stops pushing
+
+Negotiate again with a Bearer header and connect to `/notifications/hub?id=...` with the new `connectionToken`. Tickets last 60 seconds and can be consumed only once; old `access_token=<JWT>` URLs no longer authenticate. Check that proxies preserve Upgrade, headers, and the ticket parameter.
+
+## Saving an item reports a conflict
+
+The server has a newer revision or a concurrent save happened during the request. Copy the draft changes you need, reopen the latest item, and apply them again. Omitting notes and custom fields from a full update means clearing them; integrations must not rely on omission to retain old values.

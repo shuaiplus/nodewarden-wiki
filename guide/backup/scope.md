@@ -26,6 +26,8 @@ These values do not enter instance backups:
 | --- | --- |
 | `backup.runner.lock.v1` | Runtime lock that only means a task is currently running. |
 | `users.api_key` | Old sensitive field explicitly excluded to avoid restoring old keys. |
+| `users.user_key_id` | Key identifier metadata that clients backfill again after restore. |
+| `webauthn_challenges`, `auth_requests`, `totp_login_replays` | Temporary authentication challenges, approvals, and replay prevention state. |
 | `refresh_tokens` | Login sessions should not be restored across instances. |
 | `trusted_two_factor_device_tokens` | Remembered-device tokens belong to current device trust state. |
 | `devices` | Device sessions and trusted state should not migrate with backups. |

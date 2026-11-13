@@ -7,6 +7,11 @@
 | 改动类型 | 主要入口 | 必须一起检查 |
 | --- | --- | --- |
 | 登录、注册、主密码、API Key | `src/handlers/identity.ts`、`src/handlers/accounts.ts`、`src/services/auth.ts` | `securityStamp`、refresh token、设备记录、官方客户端响应字段、网页端 `app-auth.ts`。 |
+| 密码校验格式 | `src/services/password-verifier.ts`、`src/services/auth.ts`、`src/handlers/identity.ts` | 随机盐、旧格式验证、2FA 完成后升级、失败响应与会话保留。 |
+| 配置与新客户端 | `src/config-response.ts`、`src/utils/user-decryption.ts`、`src/handlers/accounts.ts` | 客户端功能标记、用户密钥 ID 条件回填、sync 缓存 revision、`test:config-compatibility`。 |
+| Web Vault 可见性 | `src/index.ts`、`src/web-vault-visibility.ts`、`wrangler*.toml` | Worker 优先路由、前端 404、API 保留、PWA 缓存和 WebAuthn 连接页面。 |
+| Passkey 与连接页面 | `src/handlers/account-passkeys.ts`、`src/utils/origins.ts`、`webapp/public/webauthn-*` | RP ID、可信来源、PRF 密钥集、桌面/移动协议、响应头、`test:webauthn-connectors`。 |
+| 本地生成器 | `webapp/src/components/PasswordGeneratorPage.tsx`、`webapp/src/lib/password-generator.ts`、`webapp/src/lib/ssh-key-generator.ts` | 浏览器加密能力、选项持久化、结果生命周期、语言包与移动端布局。 |
 | 密码项、文件夹、同步 | `src/handlers/ciphers.ts`、`src/handlers/folders.ts`、`src/handlers/sync.ts` | revision date、`cipherToResponse()`、未知字段透传、导入导出、`/api/sync` 缓存、前端解密。 |
 | 附件 | `src/handlers/attachments.ts`、`src/services/blob-store.ts` | D1 附件元数据、R2/KV blob、短 token、一次性下载 jti、备份附件恢复。 |
 | Send | `src/handlers/sends*.ts`、`src/services/storage-send-repo.ts` | 公开访问 token、密码校验、文件 blob、访问次数、删除日期、备份边界。 |

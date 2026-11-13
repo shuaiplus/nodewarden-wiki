@@ -26,7 +26,7 @@ PWA 通过 Service Worker 提供离线能力：
 
 - **应用外壳缓存** - App 界面即使离线也能加载
 - **静态资源缓存** - 图标、样式、脚本等自动缓存
-- **API 响应缓存** - 保险库数据缓存到本地
+- **保险库本地缓存** - 应用将加密的密码库快照保存到 IndexedDB，供离线读取；API 路径跳过 Service Worker 缓存
 - **离线回退页面** - 网络完全不可用时显示友好提示
 
 详见 [离线使用](./offline-usage.md)。
@@ -97,9 +97,9 @@ PWA 版本与官方桌面客户端相比：
 NodeWarden PWA 使用以下技术：
 
 - **Web App Manifest** - 定义应用元数据、图标、快捷方式
-- **Service Worker** - 提供离线缓存和后台同步能力
-- **Cache API** - 管理静态资源和 API 响应缓存
-- **IndexedDB** - 存储保险库数据和离线解锁记录
+- **Service Worker** - 缓存应用外壳和静态资源，并在在线时更新外壳缓存能力
+- **Cache API** - 管理应用外壳和静态资源缓存，不缓存认证 API
+- **IndexedDB** - 保存加密的保险库数据快照；离线解锁记录由应用存入 localStorage
 
 相关架构文档：[前端架构](../architecture/frontend.md)
 

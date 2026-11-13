@@ -11,7 +11,7 @@ NodeWarden 使用多层缓存策略：
 1. **Service Worker 缓存**
    - 应用外壳（HTML、CSS、JS）
    - 静态资源（图标、字体）
-   - 预缓存的 API 响应
+   - API、身份认证和通知路径不进入 Service Worker 缓存
 
 2. **IndexedDB 缓存**
    - 保险库数据（ciphers、folders、sends）
@@ -42,7 +42,7 @@ NodeWarden 使用多层缓存策略：
 
 NodeWarden 主动检测网络连接状态：
 
-- **检测超时** - 3.5 秒
+- **检测超时** - 每次探测 8 秒；连续失败两次后判离线，浏览器明确离线时直接切换
 - **结果缓存** - 5 秒
 - **检测方式** - 向服务器发送轻量级请求
 
@@ -166,7 +166,7 @@ NodeWarden 使用 Web Worker 在后台线程处理保险库解密：
 3. Worker 返回解密后的保险库数据
 4. 主线程更新 UI
 
-详见 [前端架构 - Web Worker](../architecture/frontend.md#web-worker)。
+详见 [前端架构 - PWA 与离线支持](../architecture/frontend.md#pwa-与离线支持)。
 
 ## 故障排除
 
@@ -221,10 +221,10 @@ NodeWarden 使用 Web Worker 在后台线程处理保险库解密：
 - 策略：Cache First
 - 后台检查更新，下次启动时生效
 
-**API 响应：**
-- 策略：Network First
-- 网络失败时返回缓存
-- 成功响应自动更新缓存
+**API 与离线数据：**
+- Service Worker 不缓存 API 响应
+- 在线同步后由应用保存加密的密码库快照到 IndexedDB
+- 离线视图读取已有快照，不伪造成功的服务端写入
 
 **保险库数据：**
 - 每次成功同步后完整更新
@@ -234,9 +234,9 @@ NodeWarden 使用 Web Worker 在后台线程处理保险库解密：
 
 ```
 1. 检查 navigator.onLine（粗略判断）
-2. 发送 HEAD 请求到 /alive endpoint
-3. 3.5 秒超时视为离线
-4. 结果缓存 5 秒避免频繁请求
+2. GET /api/web-bootstrap?statusProbe=...，禁用 HTTP 缓存
+3. 每次探测超时 8 秒；浏览器明确离线或连续失败两次后标记离线
+4. 任意同源 HTTP 响应（包括 4xx/5xx）说明服务可达；结果缓存 5 秒
 ```
 
 ### 相关文件

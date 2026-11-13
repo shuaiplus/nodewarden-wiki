@@ -73,3 +73,11 @@ During sync, NodeWarden skips clearly incompatible cipher responses. For example
 ## Pagination
 
 Regular `/api/ciphers` supports pagination parameters. Pagination mainly serves the Web Vault and large-vault scenarios so the frontend does not need to build too many cipher responses at once.
+
+## Editing without losing client fields
+
+The Web editor preserves linked custom-field metadata and unrecognized encrypted properties in supported item types. A full item update treats omitted `notes` and `fields` as cleared values, so clearing a field in a client does not bring the old value back through fallback merging. These replacement semantics are separate from opaque passthrough of unknown fields.
+
+Stale revision checks are followed by a conditional database write against the revision that was read. If another client saves during the request, the write fails rather than overwriting that change. The Web editor keeps the draft and asks the user to reopen the item; copy any draft changes you need, reopen the latest version, and apply them again.
+
+Bulk delete and restore support the official methods alongside legacy routes: `PUT` or `POST /api/ciphers/delete`, `DELETE /api/ciphers`, and `PUT` or `POST /api/ciphers/restore`. Restore returns the restored cipher responses. See [API Reference](/guide/core/api-reference).

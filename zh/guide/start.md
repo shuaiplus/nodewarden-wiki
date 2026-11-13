@@ -10,6 +10,10 @@
 4. [配置与密钥](/zh/guide/deployment/configuration) - 理解运行时配置、密钥和备份目标设置。
 5. [客户端连接](/zh/guide/core/clients) - 连接官方 Bitwarden 客户端，理解登录、同步、API Key、2FA 和设备行为。
 
+## 登录后可以使用的工具
+
+[密码与密钥生成器](/zh/guide/core/generator) 支持本地生成密码、PIN、用户名、邮箱别名和 SSH 密钥；[密码安全检查](/zh/guide/security/password-security) 检查已有密码的泄露、重复与强度问题。
+
 ## 出问题时看这里
 
 - [常见问题](/zh/guide/operations/faq) 先回答最常见的问题。

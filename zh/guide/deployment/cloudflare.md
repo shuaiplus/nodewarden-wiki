@@ -1,37 +1,31 @@
 # Cloudflare 参数
 
-NodeWarden 的默认部署目标是 Cloudflare Workers。仓库会把前端构建到 `dist/`，Worker 同时处理 API 和静态资源。
+NodeWarden 用一个 Worker 提供原创 Web Vault 和 Bitwarden 兼容 API。前端构建到 `dist/`；D1 保存结构化数据，R2 或 KV 保存文件正文，两个 Durable Object 分别处理通知和备份传输。
 
-## 运行结构
+## 请求路由与静态资源
 
-```text
-浏览器 / 官方客户端
-        |
-        v
-Cloudflare Worker
-  |-- 静态资源 ASSETS -> dist/
-  |-- API 路由 -> src/router.ts
-  |-- D1 -> 账号、密码项、文件夹、附件元数据、Send、配置
-  |-- R2/KV -> 附件与 Send 文件正文
-  |-- Durable Object -> 前端实时通知
-```
+`run_worker_first = true` 让请求先经过 `src/index.ts`。Worker 在提供 `ASSETS` 前检查 `HIDE_WEB_VAULT`，并通过 `src/web-vault-visibility.ts` 区分后端路径和前端资源。
 
-`src/index.ts` 会先尝试用 `ASSETS` 返回前端资源。属于 `/api/`、`/identity/`、`/icons/`、`/notifications/`、`/.well-known/`、`/config` 等路径的请求会交给 Worker API 处理。
+后端路径包括 `/api`、`/identity`、`/icons`、`/notifications`、`/fill-assist`、`/.well-known`、`/config`、`/web-bootstrap` 和兼容别名。`html_handling = "none"` 用于保留 `/webauthn-connector.html` 等连接页面的精确 URL，避免重定向。
 
-## wrangler.toml 绑定
+## 默认 R2 配置
 
-默认 `wrangler.toml` 使用这些绑定：
+仓库中的 `wrangler.toml` 为：
 
 ```toml
 name = "nodewarden"
 main = "src/index.ts"
 compatibility_date = "2024-01-01"
 
+[build]
+command = "npm run build"
+
 [assets]
 binding = "ASSETS"
 directory = "./dist"
+html_handling = "none"
 not_found_handling = "single-page-application"
-run_worker_first = false
+run_worker_first = true
 
 [triggers]
 crons = [ "*/5 * * * *" ]
@@ -39,73 +33,60 @@ crons = [ "*/5 * * * *" ]
 [[d1_databases]]
 binding = "DB"
 database_name = "nodewarden-db"
-database_id = "00000000-0000-0000-0000-000000000000"
 
 [[durable_objects.bindings]]
 name = "NOTIFICATIONS_HUB"
 class_name = "NotificationsHub"
 
+[[durable_objects.bindings]]
+name = "BACKUP_TRANSFER_RUNNER"
+class_name = "BackupTransferRunner"
+
 [[r2_buckets]]
 binding = "ATTACHMENTS"
 bucket_name = "nodewarden-attachments"
+
+[[migrations]]
+tag = "v1-notifications-hub"
+new_sqlite_classes = [ "NotificationsHub" ]
+
+[[migrations]]
+tag = "v2-backup-transfer-runner"
+new_sqlite_classes = [ "BackupTransferRunner" ]
 ```
 
-`crons = [ "*/5 * * * *" ]` 会每 5 分钟唤起一次 scheduled handler。真正是否执行备份，由备份配置里的时区、开始时间、间隔和上次运行时间决定。
+两个 Durable Object 的绑定和迁移条目都要保留。KV 模式使用 `wrangler.kv.toml`，将 R2 绑定替换为 `ATTACHMENTS_KV`。
 
-## 必需资源
+## 绑定与资源
 
-| 绑定 | 必需 | 用途 |
-| --- | --- | --- |
-| `DB` | 是 | D1 数据库，保存结构化数据。 |
-| `JWT_SECRET` | 是 | JWT、附件短链、Send 短链、备份配置 runtime 加密都会用到。 |
-| `NOTIFICATIONS_HUB` | 是 | 用于网页端实时同步、备份进度通知。 |
-| `ASSETS` | 是 | 部署网页前端静态资源。 |
-| `ATTACHMENTS` | 推荐 | R2 附件和 Send 文件存储。 |
-| `ATTACHMENTS_KV` | 可选 | KV 附件和 Send 文件存储 fallback。 |
+| 绑定 | 用途 |
+| --- | --- |
+| `DB` | D1 数据库，保存用户、密码库、元数据和设置。 |
+| `JWT_SECRET` | 用于令牌和备份设置加密的运行时 Secret，至少使用 32 个随机字符。 |
+| `ASSETS` | `dist/` 中构建好的前端资源。 |
+| `NOTIFICATIONS_HUB` | `NotificationsHub` Durable Object，提供同步、设备和进度通知。 |
+| `BACKUP_TRANSFER_RUNNER` | `BackupTransferRunner` Durable Object，执行备份和还原任务。 |
+| `ATTACHMENTS` | R2 附件与 Send 文件存储。 |
+| `ATTACHMENTS_KV` | 可选的 KV 附件与 Send 文件存储，同时绑定时优先 R2。 |
 
-## 数据库自动初始化
+当前仓库的 D1 条目只写 `binding` 和 `database_name`，没有固定的 `database_id`。`npm run deploy` 直接调用 Wrangler，不存在 `scripts/ensure-d1.cjs` 前置步骤。部署时检查 Wrangler 的资源配置输出和 Worker 的实际绑定。要复用指定的已有数据库，在所选 Wrangler 文件中配置其真实 `database_id`，不要新建替代数据库。
 
-NodeWarden 不要求你手动执行 SQL。Worker 第一次处理请求时会调用：
+`npm run deploy:kv` 会先执行 `scripts/ensure-kv.cjs` 准备 KV 命名空间，再使用 `wrangler.kv.toml` 调用 Wrangler。两份配置都会通过 `[build]` 在部署前执行 `npm run build`。
 
-- `src/index.ts` -> `ensureDatabaseInitialized()`
-- `src/services/storage.ts` -> `initializeDatabase()`
-- `src/services/storage-schema.ts` -> `ensureStorageSchema()`
+## 数据库 schema 自动初始化
 
-初始化逻辑会先创建 `config` 表，然后读取 `config.schema.version`。如果版本不同，会运行一批幂等 SQL，并把新版本写回 `config` 表。
+创建或绑定资源与初始化 SQL schema 是两件事。绑定 `DB` 后，首次后端请求会通过 `ensureDatabaseInitialized()` → `StorageService.initializeDatabase()` → `ensureStorageSchema()` 初始化 schema。
 
-这意味着更新后只要 schema 版本变了，现有实例会自动补齐表、列和索引。
+初始化先创建 `config`，读取 `schema.version`，在版本变化或必要表缺失时执行幂等 SQL。普通用户升级后通常不需要上传 SQL 或手动迁移。复用原数据库才能保留账号和密码库数据。
 
-仓库里的 `database_id` 是占位值，用来让新 clone 的项目在登录前也能通过
-Wrangler 配置解析。`npm run deploy` 和 `npm run deploy:kv` 会先运行
-`scripts/ensure-d1.cjs`，自动复用或创建 `nodewarden-db`，然后把真实 id 写回
-当前使用的 Wrangler 配置文件。
+## 定时备份
 
-## R2 部署
+`*/5 * * * *` 每五分钟唤起 scheduled handler。只有目标的时区、开始时间、间隔和上次运行状态满足条件时才执行备份。cron 本身不会配置备份目标，需要在备份中心设置。
 
-R2 是推荐模式。优点是大文件限制更宽松，附件和 Send 文件不用塞进 D1。
+## 可选运行时配置
 
-```powershell
-npm run deploy
-```
-
-确保 Cloudflare 项目里有 R2 bucket，并且绑定名称叫 `ATTACHMENTS`。
-
-## KV 部署
-
-KV 模式适合不想绑卡、只需要小附件的实例。
-
-```powershell
-npm run deploy:kv
-```
-
-KV 模式使用 `wrangler.kv.toml`，绑定名是 `ATTACHMENTS_KV`。代码会把单个对象限制压到 Cloudflare KV 的 25 MiB 以内。
+`HIDE_WEB_VAULT`、WebAuthn 和 Yubico 验证配置见 [配置与密钥](/zh/guide/deployment/configuration)。运行时 Secret 与构建变量要区分，更新时保留原来的 `JWT_SECRET`。
 
 ## Demo 部署
 
-仓库有 Demo 专用脚本：
-
-```powershell
-npm run deploy:demo
-```
-
-这个脚本会先执行 `npm run build:demo`，再把 `dist` 部署到 Pages 项目。正式实例不要用 Demo 模式保存真实数据。
+`npm run deploy:demo` 构建 Demo 资源并发布到 `package.json` 指定的 Pages 项目。Demo 用于体验界面，真实密码库使用普通 Worker 部署。

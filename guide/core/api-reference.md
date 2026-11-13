@@ -19,7 +19,19 @@ Public APIs do not require a Bearer token, but sensitive paths still use rate li
 | `GET` | `/api/devices/knowndevice` | Official-client known-device check. |
 | `PUT`, `POST` | `/api/devices/identifier/{id}/clear-token` | Login-preflight compatible clear-token path; returns empty 200. |
 | `GET` | `/icons/{hostname}/icon.png` | Website icon proxy. See [Website Icons](/guide/core/website-icons). |
-| `POST`, `GET` | `/notifications/hub/negotiate`, `/notifications/hub` | Notification negotiate and WebSocket. |
+| `GET` | `/identity/accounts/webauthn/assertion-options` | Account passkey login challenge. |
+
+## Notification connections
+
+Notification routes are dispatched by the public router, but the normal hub still requires authentication.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/notifications/hub/negotiate` | Requires a Bearer header and returns a single-use `connectionToken` valid for 60 seconds. |
+| `GET` | `/notifications/hub?id=...` | Consumes a connection ticket and upgrades to WebSocket; direct Bearer-header authentication is also supported. Access JWTs in URLs are not accepted. |
+| `GET` | `/notifications/anonymous-hub?Token=...` | Anonymous approval notifications using a valid authentication-request ID. |
+
+See [Realtime Notifications](/guide/architecture/realtime-notifications) for protocol details.
 
 ## Accounts and authentication
 
@@ -27,6 +39,7 @@ Public APIs do not require a Bearer token, but sensitive paths still use rate li
 | --- | --- | --- |
 | `GET`, `PUT` | `/api/accounts/profile` | Get or update profile. |
 | `POST`, `PUT` | `/api/accounts/password`, `/api/accounts/change-password` | Atomically update the password authentication hash and wrapped user key, then refresh `securityStamp`; accepts complete modern or legacy Bitwarden payloads. |
+| `POST` | `/api/accounts/key-management/user-key-id` | Backfill the current user key ID: 32 lowercase hex characters, write once, empty 200 for same-value retries, reject replacements. |
 | `POST` | `/api/accounts/keys` | Save account key material. |
 | `GET`, `PUT`, `POST` | `/api/accounts/totp` | Get or change user-level TOTP status. |
 | `POST` | `/api/accounts/totp/recovery-code`, `/api/two-factor/get-recover` | Get or rotate TOTP recovery code. |
@@ -35,6 +48,10 @@ Public APIs do not require a Bearer token, but sensitive paths still use rate li
 | `PUT`, `POST` | `/api/accounts/verify-devices` | Toggle device verification. |
 | `POST` | `/api/accounts/api-key`, `/api/accounts/api_key` | Verify the user and return the existing personal API key without changing it; creates one only for legacy accounts that have no key. |
 | `POST` | `/api/accounts/rotate-api-key`, `/api/accounts/rotate_api_key` | Explicitly replace the personal API key; unrelated login sessions remain valid. |
+
+## Account passkeys
+
+See [Passkey Login](/guide/security/passkey-login#api-and-implementation) for credential listing, registration, deletion, and PRF keyset APIs. Registration options use `POST /api/webauthn/attestation-options`, not GET.
 
 ## Vault
 
@@ -49,7 +66,9 @@ Public APIs do not require a Bearer token, but sensitive paths still use rate li
 | `PUT`, `POST` | `/api/ciphers/{id}/archive`, `/api/ciphers/{id}/unarchive` | Archive or unarchive. |
 | `PUT`, `POST` | `/api/ciphers/{id}/partial` | Partial update. |
 | `POST`, `PUT` | `/api/ciphers/move` | Bulk move to folder. |
-| `POST` | `/api/ciphers/delete`, `/api/ciphers/delete-permanent`, `/api/ciphers/restore` | Bulk soft delete, permanent delete, or restore. |
+| `PUT`, `POST` | `/api/ciphers/delete`, `/api/ciphers/restore` | Bulk soft delete or restore; restore returns the restored items. |
+| `DELETE` | `/api/ciphers` | Official bulk permanent-delete method. |
+| `POST` | `/api/ciphers/delete-permanent` | Legacy bulk permanent-delete route. |
 | `PUT`, `POST` | `/api/ciphers/archive`, `/api/ciphers/unarchive` | Bulk archive or unarchive. |
 | `POST` | `/api/ciphers/import` | Import vault data. |
 | `GET`, `POST` | `/api/folders` | Get or create folders. |

@@ -21,7 +21,7 @@ POST /notifications/hub/negotiate
 GET  /notifications/hub
 ```
 
-两条路都要求 access token。token 可以放在 `Authorization: Bearer ...`，也可以放在 query 参数 `access_token`，以兼容 SignalR 风格连接。
+协商请求必须通过 `Authorization: Bearer <access token>` 认证，返回有效期 60 秒的一次性 `connectionToken`。浏览器通过 `/notifications/hub?id=<connectionToken>` 建立 WebSocket；能设置请求头的客户端也可直接用 Bearer 请求头连接 hub。URL 查询参数 `access_token` 不再接受访问 JWT，避免凭据进入日志、浏览器历史和监控系统。
 
 `handleNotificationsNegotiate()` 返回 WebSocket transport 信息。`handleNotificationsHub()` 校验 token 后，把请求转发到 `NotificationsHub` Durable Object。
 
@@ -45,8 +45,8 @@ env.NOTIFICATIONS_HUB.idFromName(userId)
 连接流程：
 
 1. 前端拿当前 access token 请求 `/notifications/hub/negotiate`。
-2. 前端连接 `/notifications/hub?access_token=...`。
-3. handler 校验 token，取出 `sub` 作为 userId，取出 `did` 作为 device identifier。
+2. 前端取协商响应的 `connectionToken`，连接 `/notifications/hub?id=...`。
+3. handler 验证票据签名、用途和有效期，在对应 DO 中消费票据并恢复用户与设备身份；票据不可重复使用。
 4. handler 把 `nw_uid` 和 `nw_did` 加到转发 URL，交给用户对应的 Durable Object。
 5. Durable Object 接受 WebSocket，并等待 SignalR handshake。
 6. 前端发送 JSON protocol handshake，服务端返回 SignalR handshake ack。
@@ -101,3 +101,7 @@ device:{deviceIdentifier}
 - 删除设备一类操作要考虑目标设备通知和 refresh token 清理是两件事。
 
 修改通知协议时，要同时检查 `src/durable/notifications-hub.ts`、`src/handlers/notifications.ts`、`webapp/src/App.tsx` 和 `webapp/src/lib/app-support.ts`。
+
+## 连接排错
+
+每次重连都重新协商；`401` 时先检查票据是否过期、重复使用，或客户端仍把 JWT 放在 URL。反向代理需保留 `Authorization`、`id` 参数和 WebSocket Upgrade。匿名登录请求通知 `/notifications/anonymous-hub?Token=...` 使用有效登录请求 ID，是独立流程。安全逻辑见 `src/utils/websocket-connection-token.ts`，回归检查使用 `npm run test:notifications-security`。

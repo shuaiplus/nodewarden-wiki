@@ -43,3 +43,9 @@ https://your-nodewarden.example.com
 ## 条目类型与 TOTP
 
 同步包含银行账户、驾驶证、护照等扩展类型。条目 TOTP 遵循 EncString 规则，支持 `steam://`。
+
+## 新客户端的登录后请求
+
+新客户端可能在取得 token 后提交用户密钥 ID。当前服务端实现 `POST /api/accounts/key-management/user-key-id`，并在 sync 中返回 `UserKeyId`；首次或同值重试均支持，多端同值并发不会误报失败。如果 CLI 登录在取得 token 后中断，请检查此接口并更新服务端，避免通过重置账号处理协议兼容问题。
+
+Windows 桌面端的原生凭据功能标记和官方设置对话框也由 `/api/config` 提供。实际入口取决于客户端版本，连接页面、Passkey 登录与 PRF 解锁边界见 [Passkey 登录](/zh/guide/security/passkey-login)。

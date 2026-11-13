@@ -1,301 +1,70 @@
 # Passkey Login
 
-NodeWarden supports Passkey (WebAuthn/FIDO2) account login, providing a passwordless login experience.
+NodeWarden supports WebAuthn/FIDO2 account login and optional PRF-based vault unlock. Keep your master password and a recovery method available: authentication and access to the encrypted vault key are separate steps.
 
-## What is Passkey
+## Three different passkey features
 
-Passkey is a modern authentication method based on FIDO2/WebAuthn standards:
+| Feature | Purpose |
+| --- | --- |
+| Account passkey login | Authenticate to NodeWarden without typing the master password. A verified account passkey satisfies the login 2FA requirement. |
+| PRF vault unlock | Use authenticator PRF output to unwrap the vault key locally. This requires a credential with a saved encrypted keyset and a browser/authenticator that returns PRF output. |
+| Passkey as a second factor | Add WebAuthn verification to password login. These credentials have a separate purpose from account-login credentials. See [Two-Step Login and Devices](/guide/security/two-factor-devices). |
 
-- **Passwordless** - Uses biometrics (fingerprint, Face ID) or PIN
-- **Phishing-resistant** - Keys bound to domain, cannot be stolen by phishing sites
-- **Multi-device sync** - Supports cloud sync (iCloud, Google Password Manager, etc.)
-- **User verification** - Built-in second factor
+Windows native credential integration in Bitwarden Desktop is another client capability. NodeWarden advertises `windows-native-credential-sync: true` in its configuration; that flag is not proof that every desktop release supports account passkey login or PRF unlock.
 
-## Features
+## Create and manage an account passkey
 
-NodeWarden Passkey features:
+1. Sign in to the Web Vault and open the account passkey controls in security settings.
+2. Add a passkey, verify the master password, and give the credential a recognizable name.
+3. Follow the browser or authenticator prompt. Enable vault unlock when the device supports PRF.
+4. Try the login flow before relying on it as your main way to enter the vault.
 
-- ✅ Create and manage multiple Passkey credentials
-- ✅ Login with Passkey
-- ✅ PRF (Pseudo-Random Function) vault key unlock
-- ✅ Compatible with official Bitwarden browser extension (Chromium-based)
-- ✅ Passkey counts as second factor (satisfies 2FA requirement)
-- ⚠️ Maximum 5 Passkeys per account
+Each account supports up to five account-login passkeys; the two-factor passkey list has its own five-credential limit. Security settings also allow deletion and PRF keyset updates, with master-password verification for sensitive changes.
 
-## How to Use
+If a credential only authenticates the account, the vault still needs the master password to unlock. The **Enable for unlock** action can add a PRF keyset to an existing credential when supported.
 
-### Create Passkey
+## Login and client compatibility
 
-1. Login to NodeWarden Web app
-2. Go to `Settings` → `Security` → `Passkey Login`
-3. Click `Add Passkey`
-4. Enter master password for verification
-5. Name your Passkey (e.g., "iPhone", "YubiKey")
-6. Choose whether to enable for vault unlock
-7. Follow browser prompts to complete Passkey creation
+In the NodeWarden Web Vault, choose **Login with Passkey**, select a credential, and complete the device prompt. Direct vault unlock succeeds only when the saved keyset and current PRF capability are both available.
 
-**Creation options:**
+| Environment | What the current repository provides |
+| --- | --- |
+| NodeWarden Web Vault | Account login, management, and PRF unlock flows. Browser and authenticator capabilities determine availability. |
+| Official Chromium extensions | Built-in trusted extension origins and account WebAuthn APIs. The client version must expose the corresponding login flow. |
+| Official desktop clients | Trusted `bw-desktop-file://bundle` origin, WebAuthn connector compatibility, settings-dialog and Windows native credential feature flags. |
+| Official mobile clients | A mobile WebAuthn connector with callback handling for verification workflows; this alone does not establish account passkey login support in every mobile release. |
+| Other browser extensions | Availability depends on their WebAuthn/RP-ID support and client implementation; do not infer support from the web browser alone. |
 
-- **Login only** - Passkey only authenticates identity, still requires master password to unlock vault after login
-- **Vault unlock** - Passkey can directly unlock vault without master password (recommended)
+The repository provides protocol support rather than an exhaustive device acceptance matrix. When reporting a failure, include client version, OS, browser, authenticator, and whether account login, PRF unlock, or 2FA failed.
 
-### Login with Passkey
+## Connector pages and deployment
 
-**NodeWarden Web:**
+Official-client verification can use `/webauthn-connector.html` and `/webauthn-mobile-connector.html`, with their matching JS assets. Keep their exact URLs: serving the SPA shell, redirecting away from `.html`, or imposing an extra frame restriction can break the protocol. The Worker makes a framing exception for the desktop/browser connector, whose code validates its parent.
 
-1. Visit login page
-2. Click `Login with Passkey`
-3. Browser shows Passkey selector
-4. Select Passkey and verify (fingerprint/Face ID/PIN)
-5. Automatically enter vault
+Use the current Wrangler asset configuration with `html_handling = "none"`. `HIDE_WEB_VAULT=1` also hides connector assets, so account for that when choosing client login methods. Domain/RP-ID changes can make existing credentials unavailable; configuration is covered in [Configuration and Secrets](/guide/deployment/configuration).
 
-**Official Browser Extension (Chromium only):**
+## PRF key handling and offline use
 
-1. Open browser extension login page
-2. Click `Login with passkey`
-3. Complete Passkey verification
-4. Automatically enter vault
+The frontend derives encryption and authentication keys from authenticator PRF output and decrypts the wrapped user key locally. PRF output is not sent to the NodeWarden server. Registered public credentials and encrypted keysets are stored in `webauthn_credentials`; authenticator private keys remain with the authenticator.
 
-### Manage Passkeys
-
-**View Passkey list:**
-- `Settings` → `Security` → `Passkey Login`
-
-**Delete Passkey:**
-1. Find item in Passkey list
-2. Click delete button
-3. Enter master password to confirm
-
-**Enable vault unlock:**
-
-If not enabled during creation, can enable later:
-
-1. Find item in Passkey list
-2. Click `Enable for unlock`
-3. Enter master password for verification
-4. Follow prompts to complete PRF key creation
-
-## Browser Compatibility
-
-### NodeWarden Web App
-
-| Browser | Create Passkey | Login | Vault Unlock |
-|---------|---------------|-------|--------------|
-| Chrome (Desktop) | ✅ | ✅ | ✅ |
-| Edge (Desktop) | ✅ | ✅ | ✅ |
-| Safari (macOS) | ✅ | ✅ | ✅ |
-| Safari (iOS) | ✅ | ✅ | ✅ |
-| Firefox | ✅ | ✅ | ⚠️ Limited PRF support |
-| Chrome (Android) | ✅ | ✅ | ✅ |
-
-### Official Bitwarden Clients
-
-| Client | Passkey Login Support |
-|--------|---------------------|
-| Browser Extension (Chromium) | ✅ |
-| Browser Extension (Firefox) | ❌ |
-| Browser Extension (Safari) | ❌ |
-| Desktop App | ❌ Current version |
-| Mobile App | ❌ Current version |
-| Web Vault | ✅ |
-
-**Limitations:**
-
-- Firefox/Safari extension environments cannot override RP ID as required by official implementation, so official extensions don't offer Passkey functionality
-- Desktop and mobile client Passkey support depends on official Bitwarden updates
-
-## Passkey Device Support
-
-### Platform Authenticators
-
-**Windows Hello:**
-- Built into Windows 10/11
-- Supports fingerprint, facial recognition, PIN
-
-**Touch ID / Face ID:**
-- macOS and iOS devices
-- iCloud Keychain sync
-
-**Android:**
-- Built into Android 9+
-- Google Password Manager sync
-
-### Security Keys
-
-Supports FIDO2 hardware security keys:
-
-- YubiKey 5 series
-- Google Titan Security Key
-- Other FIDO2-compliant keys
-
-## Security Considerations
-
-### Passkey vs Master Password
-
-| Feature | Passkey | Master Password |
-|---------|---------|----------------|
-| Phishing-resistant | ✅ Domain-bound | ❌ User vulnerable |
-| Brute-force resistant | ✅ Hardware rate-limited | ⚠️ Depends on strength |
-| Multi-device sync | ✅ Platform sync | ❌ Manual memorization |
-| Offline capable | ✅ | ✅ |
-| Server stores no secret | ✅ Public key only | ⚠️ Stores hash |
-
-### PRF Key Mechanism
-
-When vault unlock is enabled, NodeWarden uses PRF (Pseudo-Random Function):
-
-1. During Passkey verification, authenticator generates pseudo-random output
-2. Output derives symmetric key (PRF Key)
-3. PRF Key decrypts encapsulated vault key (User Key)
-4. **PRF output never transmitted to server**
-
-This ensures:
-- Server cannot decrypt vault
-- Vault remains secure even if server compromised
-- Lost Passkey can be recovered with master password
-
-### Best Practices
-
-1. **Register multiple Passkeys** - Avoid single point of failure
-   - Primary device Passkey (e.g., iPhone)
-   - Backup device Passkey (e.g., iPad)
-   - Hardware security key as ultimate backup
-
-2. **Keep master password** - Passkey is supplement, not replacement
-   - Master password for key rotation
-   - Recovery method if all Passkeys lost
-
-3. **Safeguard security keys**
-   - Store hardware keys separately
-   - Record recovery codes (if any)
-
-4. **Regular audits**
-   - Delete Passkeys for unused devices
-   - Update Passkey names to reflect current devices
+Account login still requires the server. Offline unlock is a separate flow that requires previously cached vault data and an offline unlock record. See [Offline Usage](/guide/client/offline-usage) before depending on it.
 
 ## Troubleshooting
 
-### Passkey Creation Fails
+- Creation fails: check HTTPS, WebAuthn availability, the five-credential limit, and the configured RP ID/origins.
+- Verification succeeds but the vault stays locked: check whether the credential has an unlock keyset and whether the current authenticator returns PRF output. Use the master password if needed.
+- Official-client prompts fail: inspect connector requests for redirects, `404`, SPA HTML, or frame-policy errors; check proxies and `HIDE_WEB_VAULT`.
+- A client offers no passkey action: check that client's feature support instead of assuming the server can add the UI.
 
-**Possible causes:**
-- Browser doesn't support WebAuthn
-- Authenticator doesn't support PRF extension
-- Reached 5 Passkey limit
+## API and implementation
 
-**Solutions:**
-- Update browser to latest version
-- Delete unused old Passkeys
-- Use different authenticator
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/identity/accounts/webauthn/assertion-options` | Public account-login challenge. |
+| `POST` | `/identity/connect/token` | Account passkey authentication with `grant_type=webauthn`. |
+| `GET`, `POST`, `PUT` | `/api/webauthn` | List credentials, create a credential, or update its encryption keyset. |
+| `POST` | `/api/webauthn/attestation-options` | Registration options after master-password verification. |
+| `POST` | `/api/webauthn/assertion-options` | Options for updating a credential's keyset. |
+| `POST` | `/api/webauthn/{id}/delete` | Delete a credential after verification. |
 
-### Passkey Login Fails
-
-**Possible causes:**
-- Passkey was deleted
-- Network connection issue
-- Credential ID mismatch
-
-**Solutions:**
-- Try master password login
-- Check network connection
-- Contact admin to check account status
-
-### Vault Unlock Fails
-
-**Symptoms:**
-- Passkey verification succeeds but vault remains locked
-- Prompts "Master password required"
-
-**Possible causes:**
-- Passkey not enabled for vault unlock
-- PRF key generation failed
-- Browser doesn't support PRF extension
-
-**Solutions:**
-- Delete Passkey and recreate, ensure "vault unlock" checked
-- Use PRF-capable browser (Chrome, Edge, Safari)
-- Login with master password instead
-
-### Official Extension Doesn't Show Passkey Option
-
-**Possible causes:**
-- Using Firefox or Safari extension
-- Extension version too old
-- Server configuration issue
-
-**Solutions:**
-- Use in Chromium-based browser (Chrome, Edge, Brave)
-- Update extension to latest version
-- Use Passkey in NodeWarden Web app
-
-## Technical Details
-
-### WebAuthn Parameters
-
-**Registration:**
-- `residentKey: required` - Discoverable credential
-- `userVerification: required` - User verification required
-- `attestation: none` - No device attestation needed
-
-**Authentication:**
-- `allowCredentials: []` - Empty list, discoverable mode
-- `userVerification: required` - User verification required
-
-### PRF Extension
-
-**Salt:**
-```
-SHA-256("passwordless-login")
-```
-
-**Key Derivation:**
-```
-PRF output (32 bytes)
-  ↓ HKDF-Expand
-  ├─ enc key (32 bytes)
-  └─ mac key (32 bytes)
-```
-
-### Database Schema
-
-Passkey credentials stored in `webauthn_credentials` table:
-
-| Field | Type | Description |
-|-------|------|-------------|
-| id | TEXT | UUID |
-| user_id | TEXT | Owner user |
-| name | TEXT | User-defined name |
-| credential_id | TEXT | Base64url encoded |
-| public_key | TEXT | COSE format public key |
-| counter | INTEGER | Signature counter |
-| supports_prf | INTEGER | PRF support flag |
-| encrypted_user_key | TEXT | PRF-encrypted User Key |
-| encrypted_public_key | TEXT | For key rotation |
-| encrypted_private_key | TEXT | For key rotation |
-
-### API Endpoints
-
-**Public:**
-- `GET /identity/accounts/webauthn/assertion-options` - Get authentication options
-- `POST /identity/connect/token` - `grant_type=webauthn`
-
-**Authenticated:**
-- `GET /api/webauthn` - List Passkeys
-- `POST /api/webauthn/attestation-options` - Get registration options
-- `POST /api/webauthn` - Save new Passkey
-- `POST /api/webauthn/:id/delete` - Delete Passkey
-- `PUT /api/webauthn` - Update PRF keyset
-
-See [API Reference](../core/api-reference.md) for details.
-
-## Related Documentation
-
-- [Account Security](../security/accounts.md)
-- [Two-Factor Authentication](../security/two-factor-devices.md)
-- [Offline Usage](../client/offline-usage.md#passkey-prf-unlock)
-- [Frontend Architecture](../architecture/frontend.md)
-
-## References
-
-- [WebAuthn Standard](https://www.w3.org/TR/webauthn-3/)
-- [FIDO2 Specification](https://fidoalliance.org/fido2/)
-- [Passkeys.dev](https://passkeys.dev/)
+See `src/handlers/account-passkeys.ts`, `src/utils/account-passkeys.ts`, `src/utils/origins.ts`, and `webapp/src/lib/account-passkeys.ts`. Connector regression checks use `npm run test:webauthn-connectors`; broader account APIs are listed in [API Reference](/guide/core/api-reference).

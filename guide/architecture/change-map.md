@@ -7,6 +7,11 @@ This page is for maintainers and contributors. Before changing NodeWarden, first
 | Change type | Main entry | Check together |
 | --- | --- | --- |
 | Login, registration, master password, API key | `src/handlers/identity.ts`, `src/handlers/accounts.ts`, `src/services/auth.ts` | `securityStamp`, refresh tokens, devices, official-client response fields, Web Vault `app-auth.ts`. |
+| Password verifier format | `src/services/password-verifier.ts`, `src/services/auth.ts`, `src/handlers/identity.ts` | Random salts, legacy verification, upgrade after 2FA, failure responses, and preserved sessions. |
+| Config and newer clients | `src/config-response.ts`, `src/utils/user-decryption.ts`, `src/handlers/accounts.ts` | Feature flags, conditional user-key ID backfill, sync cache revision, `test:config-compatibility`. |
+| Web Vault visibility | `src/index.ts`, `src/web-vault-visibility.ts`, `wrangler*.toml` | Worker-first routing, frontend 404, preserved APIs, cached PWA, and WebAuthn connector pages. |
+| Passkeys and connectors | `src/handlers/account-passkeys.ts`, `src/utils/origins.ts`, `webapp/public/webauthn-*` | RP ID, trusted origins, PRF keysets, desktop/mobile protocols, headers, `test:webauthn-connectors`. |
+| Local generator | `webapp/src/components/PasswordGeneratorPage.tsx`, `webapp/src/lib/password-generator.ts`, `webapp/src/lib/ssh-key-generator.ts` | Browser crypto, persisted settings, result lifetime, locales, and mobile layout. |
 | Ciphers, folders, sync | `src/handlers/ciphers.ts`, `src/handlers/folders.ts`, `src/handlers/sync.ts` | Revision date, `cipherToResponse()`, unknown field passthrough, import/export, `/api/sync` cache, frontend decryption. |
 | Attachments | `src/handlers/attachments.ts`, `src/services/blob-store.ts` | D1 metadata, R2/KV blob, short tokens, one-time download `jti`, backup attachment restore. |
 | Send | `src/handlers/sends*.ts`, `src/services/storage-send-repo.ts` | Public access token, password verification, file blob, access count, deletion date, backup boundary. |

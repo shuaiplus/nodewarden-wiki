@@ -60,3 +60,10 @@ Web 保险库与 `/api/sync` 支持 **银行账户**、**驾驶证**、**护照*
 - 是否是 SSH key、FIDO2、附件或 UserDecryption 字段变化。
 - 是否只有某个平台失败。
 
+## 当前客户端响应兼容
+
+`src/config-response.ts` 声明 API、identity、通知和图标地址，以及已支持的功能标记。返回的 Bitwarden 服务端版本来自 `LIMITS`，是兼容值，不是 NodeWarden 的包版本。配置、预登录、账户密钥、token 和 sync 响应需要一起维护；新客户端可能拿到 token 后，仍因字段或后续接口缺失而登录失败。
+
+`POST /api/accounts/key-management/user-key-id` 支持新客户端（包括 CLI 2026.9+）的用户密钥 ID 回填。请求接受 `userKeyId` 或 `UserKeyId`，值为 32 位小写十六进制；它只是元数据，不能用于解密密码库。首次写入使用条件更新；同值重复或并发写入返回空 `200`，不同值拒绝。首次成功写入会更新密码库 revision，下一次 sync 返回 `UserKeyId`。
+
+配置启用了桌面设置对话框和 `windows-native-credential-sync`，官方桌面与扩展来源集中在 `src/utils/origins.ts`。WebAuthn 连接页面及其响应头必须一起检查。账户登录、2FA、PRF 解锁与原生凭据集成的区别见 [Passkey 登录](/zh/guide/security/passkey-login)。

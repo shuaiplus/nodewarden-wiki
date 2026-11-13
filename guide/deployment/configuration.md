@@ -8,6 +8,9 @@ Production deployments must store `JWT_SECRET` as a Cloudflare Secret:
 
 ```powershell
 npx wrangler secret put JWT_SECRET
+
+# KV mode
+npx wrangler secret put JWT_SECRET -c wrangler.kv.toml
 ```
 
 Do not put it in:
@@ -37,6 +40,23 @@ Both `src/router.ts` and `src/handlers/accounts.ts` check `JWT_SECRET`:
 - Fewer than 32 characters: rejected.
 
 A weak secret is not only a warning. It blocks registration or authenticated API requests from continuing.
+
+## Hide the Web Vault
+
+Add a runtime text variable `HIDE_WEB_VAULT=1` under the Worker's Variables and Secrets. Server-hosted frontend pages and static assets return `404 Not Found`, while login, sync, attachment, Send, icon, and notification APIs remain available to official clients. Remove the variable or set it to a value other than `1` to restore the frontend.
+
+An installed or cached PWA may continue using its local frontend. The switch does not revoke sessions or clear local data; use device management to remove devices. WebAuthn connector HTML/JS files are also frontend assets, so client verification flows that need those pages are affected. Confirm the login methods you use before enabling it.
+
+## WebAuthn and Yubico configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `WEBAUTHN_RP_ID` | Optional WebAuthn RP ID; defaults to the request hostname. |
+| `WEBAUTHN_RP_NAME` | Optional display name for authenticators. |
+| `WEBAUTHN_ALLOWED_ORIGINS` | Comma-separated additional trusted origins, appended to built-in official extension and desktop origins. |
+| `YUBICO_VALIDATION_URLS` | Optional Yubico OTP validation endpoints; the legacy alias `globalSettings__yubico__validationUrls` remains supported. |
+
+Changing the domain or RP ID affects existing passkeys. Built-in official origins are listed in `src/utils/origins.ts`; add only origins you trust. Active administrators manage Yubico Client ID and Secret Key in security settings, and configuration changes are audited.
 
 ## D1 `config` table
 

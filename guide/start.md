@@ -10,6 +10,10 @@ This path is for people who want to deploy and use NodeWarden. You do not need t
 4. [Configuration and Secrets](/guide/deployment/configuration) - understand runtime config, secrets, and backup target settings.
 5. [Client Connections](/guide/core/clients) - connect official Bitwarden clients and understand login, sync, API key, 2FA, and device behavior.
 
+## Tools after login
+
+[Password and Key Generator](/guide/core/generator) creates local passwords, PINs, usernames, email aliases, and SSH keys. [Password Security Check](/guide/security/password-security) checks existing passwords for exposure, reuse, and weakness.
+
 ## If something breaks
 
 - [FAQ](/guide/operations/faq) answers the common questions first.

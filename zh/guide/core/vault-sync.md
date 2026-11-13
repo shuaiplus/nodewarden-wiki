@@ -74,3 +74,10 @@
 
 普通 `/api/ciphers` 支持分页参数。分页主要服务网页端和大库场景，避免一次性构建过多 cipher response。
 
+## 编辑时保留客户端字段
+
+Web 编辑器会保留关联自定义字段元数据，以及受支持条目类型中尚未识别的加密属性。完整更新时，省略的 `notes` 和 `fields` 按已清空处理，避免客户端清空后又被旧值回退合并恢复。已知字段的替换语义与未知字段透传需要分别处理。
+
+过期 revision 检查之后，数据库还会按最初读到的 revision 做条件更新。请求期间其他客户端已保存时，本次写入失败，避免覆盖新数据。Web 编辑器会保留草稿并提示重新打开条目；先复制需要的草稿内容，再打开最新版本重新应用修改。
+
+批量删除、恢复同时兼容官方方法和旧路由：`PUT` 或 `POST /api/ciphers/delete`、`DELETE /api/ciphers`、`PUT` 或 `POST /api/ciphers/restore`。恢复返回已恢复的条目响应，详见 [API 参考](/zh/guide/core/api-reference)。

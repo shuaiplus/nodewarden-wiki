@@ -46,3 +46,18 @@ Cloudflare KV 单对象有大小限制。NodeWarden 在 KV 模式下会把附件
 - **不方便改：** 在 wiki 仓库开 [Issue](https://github.com/shuaiplus/nodewarden-wiki/issues)，写上页面链接和错误说明。
 - **程序 Bug**（登录、同步、备份、客户端）：请用 NodeWarden 主仓库 Issue，不要开在 wiki 仓库。
 
+## 配置了 JWT_SECRET，为什么仍提示缺失
+
+将它配置在 Worker 运行时的“变量和机密”，并使用 Secret；构建变量只供构建过程使用，不能代替运行时 Secret。KV CLI 部署使用 `npx wrangler secret put JWT_SECRET -c wrangler.kv.toml`。更新时检查原 Secret 仍存在，不要重新生成。
+
+## 重新部署为什么还需要邀请码
+
+重新部署或删除 Worker 不会自动删除 D1 的用户和注册配置。绑定到原数据库时，实例继续按已有注册状态要求邀请码。已有实例升级应保留这些数据。
+
+## 能只保留官方客户端访问吗
+
+可以设置运行时 `HIDE_WEB_VAULT=1`，隐藏服务端前端页面和静态资源，保留客户端 API。缓存 PWA 仍可能打开，依赖 WebAuthn 连接页面的验证流程会受影响，详见 [配置与密钥](/zh/guide/deployment/configuration)。
+
+## 生成器会自动保存密码或 SSH 私钥吗
+
+不会自动写入密码库。选项保存在当前浏览器，SSH 密钥对只在页面内存中，离开或重新生成前先保存私钥，详见 [密码与密钥生成器](/zh/guide/core/generator)。

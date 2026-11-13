@@ -2,7 +2,16 @@
 
 NodeWarden 的更新重点是保持代码、D1 schema、前端资源和 JWT_SECRET 稳定。
 
-各版本变更仅在 GitHub 的 [RELEASE_NOTES.md](https://github.com/shuaiplus/NodeWarden/blob/main/RELEASE_NOTES.md) 维护，wiki 不再单独写版本说明。
+本文档已对照 2026-11-13 的主仓库代码核对，包版本为 `1.8.1`，包括该版本号之后合入的兼容性修复。各版本发布说明见 [GitHub Releases](https://github.com/shuaiplus/NodeWarden/releases)，wiki 维护当前行为和升级操作，不重复发布日志。
+
+## 本轮升级检查
+
+1. 构建环境对齐 `.node-version` 的 `24.22.1`；检查 Cloudflare `NODE_VERSION` 是否仍覆盖为旧版本。完整支持范围见 [开发约定](/zh/guide/architecture/development)。
+2. 保留原 D1、文件存储、`JWT_SECRET`，以及 `NOTIFICATIONS_HUB`、`BACKUP_TRANSFER_RUNNER` 绑定和迁移历史。
+3. 使用当前 assets 配置：`run_worker_first = true`、`html_handling = "none"`。若启用 `HIDE_WEB_VAULT=1`，核对是否影响所用 WebAuthn 连接页面。
+4. 自定义通知客户端改为 Bearer 协商并使用一次性连接票据；旧的 URL 访问 JWT 方式已停用。
+5. 新版 CLI 依赖用户密钥 ID 回填接口；schema 自动补列，客户端首次使用时补记，不需要重置账号。
+6. 旧密码校验数据在成功密码登录并完成所需 2FA 后自动升级，不改变保险库密钥。
 
 ## Fork 用户要做什么
 

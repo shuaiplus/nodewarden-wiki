@@ -45,3 +45,19 @@ Documentation lives in a separate repository: [github.com/shuaiplus/nodewarden-w
 - **Quick fix:** On any page, use **Edit this page on GitHub** (top right) and open a pull request.
 - **Discussion:** Open an [Issue](https://github.com/shuaiplus/nodewarden-wiki/issues) with the page URL and what is wrong.
 - **Product bugs** (login, sync, backup, clients): use [NodeWarden Issues](https://github.com/shuaiplus/NodeWarden/issues), not the wiki repo.
+
+## Why is JWT_SECRET missing after I configured it
+
+Configure it as a runtime Secret under the Worker's Variables and Secrets. Build variables are available only during the build and do not replace runtime Secrets. KV CLI deployments use `npx wrangler secret put JWT_SECRET -c wrangler.kv.toml`. Keep the existing Secret when updating rather than generating a replacement.
+
+## Why does redeployment still require an invite
+
+Redeploying or deleting a Worker does not automatically remove users and registration settings from D1. Reusing the original database keeps the existing invite requirement. Preserve these records when upgrading an existing instance.
+
+## Can I keep only official-client access
+
+Set runtime `HIDE_WEB_VAULT=1` to hide server-hosted frontend pages and static assets while preserving client APIs. Cached PWAs can still open, and verification flows that need WebAuthn connector pages are affected. See [Configuration and Secrets](/guide/deployment/configuration).
+
+## Does the generator automatically save passwords or SSH private keys
+
+It does not automatically write them to the vault. Options are saved in the browser, while SSH key pairs stay in page memory. Save the private key before leaving or generating another pair. See [Password and Key Generator](/guide/core/generator).

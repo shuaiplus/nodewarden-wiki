@@ -26,6 +26,8 @@
 | --- | --- |
 | `backup.runner.lock.v1` | 运行锁，只代表当前是否有任务正在执行。 |
 | `users.api_key` | 旧敏感字段明确不导出，避免恢复旧密钥。 |
+| `users.user_key_id` | 客户端可在还原后重新回填的密钥标识元数据。 |
+| `webauthn_challenges`、`auth_requests`、`totp_login_replays` | 临时认证挑战、审批和防重放状态。 |
 | `refresh_tokens` | 登录会话不应该跨实例恢复。 |
 | `trusted_two_factor_device_tokens` | 记住设备 token 属于当前设备信任状态。 |
 | `devices` | 设备会话和受信任设备状态不随备份迁移。 |
@@ -74,4 +76,3 @@
 - `src/services/storage-schema.ts`
 
 只改数据库 schema 不改备份，会导致新数据永远无法从备份恢复。
-
