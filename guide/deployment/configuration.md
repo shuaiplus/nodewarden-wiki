@@ -58,6 +58,12 @@ An installed or cached PWA may continue using its local frontend. The switch doe
 
 Changing the domain or RP ID affects existing passkeys. Built-in official origins are listed in `src/utils/origins.ts`; add only origins you trust. Active administrators manage Yubico Client ID and Secret Key in security settings, and configuration changes are audited.
 
+## Outgoing email
+
+NodeWarden can send transactional email over SMTP or the Resend API. Email is optional: account verification, email two-step login, and emailing the password hint only happen once a transport is configured.
+
+The complete email variable reference, how to enable SMTP or Resend, which emails the server sends, and troubleshooting live on a dedicated page: [Email and SMTP](/guide/deployment/email).
+
 ## D1 `config` table
 
 The `config` table stores internal project configuration, such as:
