@@ -58,6 +58,12 @@ JWT_SECRET 变更的影响很大：
 
 改变域名或 RP ID 会影响已有 Passkey 的可用性。默认官方来源见 `src/utils/origins.ts`，只追加确实可信的来源。Yubico Client ID 和 Secret Key 由活跃管理员在安全设置中管理，相关更改写入审计日志。
 
+## 邮件发送
+
+NodeWarden 可以通过 SMTP 或 Resend API 发送事务性邮件。邮件是可选的：只有在配置了传输方式后，账号验证、邮箱两步验证和邮件发送密码提示才会生效。
+
+完整的邮件变量参考、如何开启 SMTP 或 Resend、服务端会发送哪些邮件以及排错方法，见独立页面：[邮件与 SMTP](/zh/guide/deployment/email)。
+
 ## D1 config 表
 
 `config` 表保存项目内部配置，例如：
